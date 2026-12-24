@@ -118,6 +118,15 @@ cmd_doctor() {
     elif [[ -e $LVL9_FONTE_PENDENTE ]]; then ui_check aviso "Fonte do terminal" "a nova entra quando você fechar o terminal"
     else ui_check erro "Fonte do terminal" "${fonte:-a do sistema} (não é uma Nerd Font instalada)"; (( problemas++ )); fi
   fi
+  if [[ $modo == desktop ]]; then
+    local flameshot; flameshot=$(dpkg-query -W -f='${Version}' flameshot 2>/dev/null)
+    if [[ -z $flameshot ]]; then ui_check erro "flameshot" "não instalado"; (( problemas++ ))
+    elif deb_atualizado flameshot || ! deb_do_lock flameshot >/dev/null; then ui_check ok "flameshot" "$flameshot"
+    else
+      lock_le "$(deb_do_lock flameshot)"
+      ui_check erro "flameshot" "$flameshot, fora da versão $LOCK_VERSAO"; (( problemas++ ))
+    fi
+  fi
 
   ui_secao "Serviços"
   if tem_systemd; then

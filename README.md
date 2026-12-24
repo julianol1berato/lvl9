@@ -171,7 +171,7 @@ Marque **Claude Code** na instalação e ele vem completo, no seu usuário e no 
 | **Rede** | nmap · doggo · gping · trippy · bandwhich · tcpdump · socat · mtr |
 | **Shell** | bash no estilo do Akita, prompt com 5 temas, aliases em inglês e pt-BR, `Alt+H`, fastfetch e dica ao abrir |
 | **Editor e terminal** | vim halcyon · tmux Tokyo Night (prefixo `Ctrl+a`) |
-| **Desktop** ¹ | XFCE · xfce4-terminal com Nerd Font e Tokyo Night · JetBrainsMono e CaskaydiaMono Nerd Font · flameshot em `Print` e `Super+Shift+S` |
+| **Desktop** ¹ | XFCE · xfce4-terminal com Nerd Font e Tokyo Night · JetBrainsMono e CaskaydiaMono Nerd Font · flameshot 15 em `Print` e `Super+Shift+S`, no monitor onde está o mouse |
 | **xrdp** ² | sessão XFCE · som pelo RDP · sem o pedido de senha do colord a cada login |
 | **Sistema** | fuso America/Sao_Paulo com NTP · locale pt_BR.UTF-8 |
 | **Opcional** | Tailscale · Claude Code + statusbar-claude + herdr |
@@ -285,6 +285,18 @@ acessa por SSH a partir de outro computador (Windows Terminal, iTerm2…), insta
 O Windows costuma segurar o PrintScreen, e a tecla nem chega à sessão. Use <code>Super+Shift+S</code>,
 que o lvl9 também configura, ou desligue em <i>Configurações → Acessibilidade → Teclado → Usar a tecla
 Print Screen para abrir a captura de tela</i>.
+</details>
+
+<details>
+<summary><b>Por que o flameshot não vem do apt?</b></summary>
+<br>
+O 13.x das distros abre a seleção no lugar errado quando os monitores estão um em cima do outro. O
+lvl9 instala o <code>.deb</code> do projeto, na versão do <code>versions.lock</code>, no Debian 13 e
+no Ubuntu 24.04 e 26.04. O projeto não publica pacote para o Debian 12, que fica com o do apt.
+<br><br>
+Desde o 14 ele captura um monitor por vez, e o lvl9 já o deixa usando o monitor onde está o mouse.
+Para escolher o monitor a cada captura, desligue <i>Capture active monitor</i> nas configurações do
+flameshot: o <code>lvl9 update</code> respeita a sua escolha.
 </details>
 
 <details>

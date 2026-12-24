@@ -27,10 +27,11 @@ log() { printf '%s\n' "$*" >&2; }
 # Confere o sha256 calculado contra os checksums que o projeto publica na release, se houver
 confere_upstream() {   # json_da_release nome_do_asset sha256
   local rel=$1 asset=$2 sha=$3 url
-  url=$(jq -r --arg a "$asset" '.assets[]
-          | select(.name == ($a + ".sha256")
-                   or (.name | test("(^|[_.-])(checksums?|sha256sums?)(\\.txt)?$"; "i")))
-          | .browser_download_url' <<< "$rel" | head -1)
+  # o checksum do próprio asset vale mais que uma lista geral
+  url=$(jq -r --arg a "$asset" '[.assets[]
+          | select(.name == ($a + ".sha256") or .name == ($a + ".sha256sum")
+                   or (.name | test("(^|[_.-])(checksums?|sha256sums?)(\\.txt)?$"; "i")))]
+          | sort_by(.name | startswith($a) | not) | .[0].browser_download_url // empty' <<< "$rel")
   if [[ -z $url ]]; then log "      sem checksum publicado (vale o sha256 calculado)"; return 0; fi
   baixa "$url" "$tmp/sums"
   if grep -qi -- "$sha" < <(grep -F -- "$asset" "$tmp/sums"); then
@@ -51,7 +52,7 @@ while read -r nome _grupo tipo repo amd arm _instala; do
   [[ -z $nome || $nome == \#* ]] && continue
   log "→ $nome ($repo)"
   case $tipo in
-    bin|fonte)
+    bin|fonte|deb)
       rel=$(api "repos/$repo/releases/latest")
       tag=$(jq -r .tag_name <<< "$rel")
       for arch in amd64 arm64; do

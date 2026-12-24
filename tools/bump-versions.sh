@@ -33,7 +33,7 @@ confere_upstream() {   # json_da_release nome_do_asset sha256
           | .browser_download_url' <<< "$rel" | head -1)
   if [[ -z $url ]]; then log "      sem checksum publicado (vale o sha256 calculado)"; return 0; fi
   baixa "$url" "$tmp/sums"
-  if grep -F -- "$asset" "$tmp/sums" | grep -qi -- "$sha"; then
+  if grep -qi -- "$sha" < <(grep -F -- "$asset" "$tmp/sums"); then
     log "      confere com o checksum publicado pelo projeto"
   elif [[ $(grep -c . "$tmp/sums") -le 1 ]] && grep -qi -- "$sha" "$tmp/sums"; then
     log "      confere com o checksum publicado pelo projeto"

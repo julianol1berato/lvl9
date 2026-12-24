@@ -225,7 +225,7 @@ lvl9 dicas on|off · lvl9 fastfetch on|off · lvl9 avisos on|off
   roda em segundo plano e não manda notificação. No doctor, esses itens são avisos e não contam
   como problema da instalação.
 - **XFCE na hora certa.** Instalou de dentro da sessão gráfica? Fonte, cores e atalhos são
-  aplicados na hora, também no terminal que já estava aberto. Instalou por SSH? São aplicados sozinhos no próximo login.
+  aplicados na hora; a fonte entra quando o terminal aberto fechar. Instalou por SSH? São aplicados sozinhos no próximo login.
 - **Testado.** A cada mudança, o GitHub roda o shellcheck e testes rápidos sem internet: detecção
   do modo, passos de cada modo, instalação sem terminal e o `versions.lock`. A instalação completa
   baixa as ferramentas, então roda local, em containers limpos de Debian 12 e 13 e Ubuntu 24.04 e

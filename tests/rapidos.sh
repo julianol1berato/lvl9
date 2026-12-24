@@ -130,6 +130,66 @@ sem_grafico() {   # os passos de servidor não instalam pacote gráfico
 }
 confere "nenhum passo de servidor instala pacote gráfico" sem_grafico
 
+# ─── Fonte no terminal que já estava aberto ─────────────────────────
+echo "== fonte do terminal =="
+mkdir -p "$tmp/bin-fonte"
+cat > "$tmp/bin-fonte/fc-list" <<'EOF'
+#!/bin/sh
+printf '%s\n' 'DejaVu Sans Mono' 'MathJax_Vector-Bold' 'JetBrainsMono Nerd Font,JetBrainsMono NF' \
+  'JetBrainsMono Nerd Font Mono,JetBrainsMono NFM,JetBrainsMono NFM Medium'
+EOF
+cat > "$tmp/bin-fonte/pgrep" <<'EOF'
+#!/bin/sh
+[ -z "$PIDS" ] || echo "$PIDS"
+EOF
+# xfconf-query falso: lê e grava a fonte em $HOME/fonte; o lvl9 falso só registra que foi chamado
+cat > "$tmp/bin-fonte/xfconf-query" <<'EOF'
+#!/bin/sh
+case "$*" in
+  *"/font-name -s "*) shift 5; echo "$1" > "$HOME/fonte" ;;
+  *"-p /font-name") cat "$HOME/fonte" ;;
+esac
+EOF
+cat > "$tmp/bin-fonte/lvl9" <<'EOF'
+#!/bin/sh
+echo "$*" > "$HOME/chamou"
+EOF
+chmod +x "$tmp"/bin-fonte/*
+pendente="$tmp/home/.local/state/lvl9/fonte-ao-reabrir"
+nerd="JetBrainsMono Nerd Font Mono 11"
+fonte() {   # fonte VAR=valor... -- [!] função args...  (com a lib/desktop.sh e os comandos falsos)
+  local amb=()
+  while [[ $1 != -- ]]; do amb+=("$1"); shift; done; shift
+  env -i HOME="$tmp/home" PATH="$tmp/bin-fonte:/usr/bin:/bin" "${amb[@]}" bash -c '
+    source "$0/lib/desktop.sh" || exit 99
+    if [[ $1 == "!" ]]; then shift; ! "$@"; else "$@"; fi' "$raiz" "$@" </dev/null
+}
+confere "reconhece a Nerd Font, com o nome mais completo" igual "JetBrainsMono Nerd Font Mono" \
+  fonte -- desktop_familia_nerd "JetBrainsMono Nerd Font Mono 11"
+confere "reconhece com estilo no nome" igual "JetBrainsMono Nerd Font" \
+  fonte -- desktop_familia_nerd "JetBrainsMono Nerd Font Bold 11"
+confere "MathJax não é Nerd Font" fonte -- ! desktop_familia_nerd "MathJax_Vector-Bold Bold 11"
+confere "Nerd Font que não está instalada não vale" fonte -- ! desktop_familia_nerd "Hack Nerd Font 11"
+confere "fonte do sistema (nome vazio) não vale" fonte -- ! desktop_familia_nerd ""
+echo "Monospace 11" > "$tmp/home/fonte"
+sleep 60 & aberto=$!   # faz o papel do terminal aberto
+confere "terminal aberto: não mexe na fonte dele" fonte PIDS=$aberto -- desktop_fonte
+confere "a fonte continua a de antes" grep -qx "Monospace 11" "$tmp/home/fonte"
+confere "a troca fica marcada" test -e "$pendente"
+confere "e não acontece com o terminal ainda aberto" test ! -e "$tmp/home/chamou"
+kill "$aberto"; wait "$aberto" 2>/dev/null
+for _ in {1..20}; do [[ -e $tmp/home/chamou ]] && break; sleep 0.2; done
+confere "o terminal fechou: aplica sozinho" grep -qx "desktop agora" "$tmp/home/chamou"
+confere "\"agora\" troca mesmo com outro terminal aberto" fonte PIDS=1 -- desktop_fonte agora
+confere "a fonte é a Nerd Font" grep -qx "$nerd" "$tmp/home/fonte"
+confere "e nada fica pendente" test ! -e "$pendente"
+confere "fonte já certa: não marca troca" bash -c '"$@" && ! test -e "$0"' "$pendente" \
+  env -i HOME="$tmp/home" PATH="$tmp/bin-fonte:/usr/bin:/bin" PIDS=1 \
+  bash -c 'source "$0/lib/desktop.sh"; desktop_fonte' "$raiz"
+echo "Monospace 11" > "$tmp/home/fonte"
+confere "nenhum terminal aberto: troca na hora" fonte PIDS= -- desktop_fonte
+confere "e a fonte é a Nerd Font" grep -qx "$nerd" "$tmp/home/fonte"
+
 # ─── Saúde do host ──────────────────────────────────────────────────
 echo "== saúde do host =="
 # systemctl falso: devolve o que estiver em $FALSO/sistema e $FALSO/usuario
@@ -198,59 +258,6 @@ so_com_snap() {
 }
 confere "ajuste do firmware-notifier: só com o snap e só no desktop" so_com_snap
 confere "ajuste do firmware-notifier: uma condição só, com busctl" bash -c '[[ $(grep -c "^ExecCondition=" "$1") == 1 ]] && grep -q "busctl --user call .* NameHasOwner s org.freedesktop.Notifications" "$1"' _ "$raiz/config/systemd/10-lvl9-notificacoes.conf"
-
-# ─── Fonte no terminal que já estava aberto ─────────────────────────
-echo "== fonte do terminal =="
-mkdir -p "$tmp/bin-fonte"
-cat > "$tmp/bin-fonte/fc-list" <<'EOF'
-#!/bin/sh
-printf '%s\n' 'DejaVu Sans Mono' 'MathJax_Vector-Bold' 'JetBrainsMono Nerd Font,JetBrainsMono NF' \
-  'JetBrainsMono Nerd Font Mono,JetBrainsMono NFM,JetBrainsMono NFM Medium'
-EOF
-cat > "$tmp/bin-fonte/fc-match" <<'EOF'
-#!/bin/sh
-printf /fontes/Jet.ttf
-EOF
-cat > "$tmp/bin-fonte/pgrep" <<'EOF'
-#!/bin/sh
-echo "$PIDS"
-EOF
-# o sleep falso faz o papel do xfsettingsd: com o arquivo na pasta vigiada, a fonte aparece
-cat > "$tmp/bin-fonte/sleep" <<'EOF'
-#!/bin/sh
-if [ -n "$RECARREGA" ] && [ -e "$HOME/.local/share/fonts/.lvl9-recarrega" ]; then
-  echo '7f00 r--p /fontes/Jet.ttf' >> "$RECARREGA"
-fi
-EOF
-chmod +x "$tmp"/bin-fonte/*
-terminais=$(maquina terminais proc/10/maps proc/20/maps proc/30/maps proc/40/maps)
-echo '7f00 r--p /fontes/Jet.ttf' > "$terminais/proc/10/maps"
-echo '7f00 r--p /fontes/DejaVu.ttf' | tee "$terminais/proc/20/maps" > "$terminais/proc/30/maps"
-echo '7f00 r--p /fontes/Jet.ttf (deleted)' > "$terminais/proc/40/maps"
-fonte() {   # fonte VAR=valor... -- [!] função args...  (com a lib/desktop.sh e os comandos falsos)
-  local amb=()
-  while [[ $1 != -- ]]; do amb+=("$1"); shift; done; shift
-  env -i HOME="$tmp/home" PATH="$tmp/bin-fonte:/usr/bin:/bin" LVL9_RAIZ="$terminais" "${amb[@]}" bash -c '
-    source "$0/lib/desktop.sh" || exit 99
-    if [[ $1 == "!" ]]; then shift; ! "$@"; else "$@"; fi' "$raiz" "$@" </dev/null
-}
-confere "reconhece a Nerd Font, com o nome mais completo" igual "JetBrainsMono Nerd Font Mono" \
-  fonte -- desktop_familia_nerd "JetBrainsMono Nerd Font Mono 11"
-confere "reconhece com estilo no nome" igual "JetBrainsMono Nerd Font" \
-  fonte -- desktop_familia_nerd "JetBrainsMono Nerd Font Bold 11"
-confere "MathJax não é Nerd Font" fonte -- ! desktop_familia_nerd "MathJax_Vector-Bold Bold 11"
-confere "Nerd Font que não está instalada não vale" fonte -- ! desktop_familia_nerd "Hack Nerd Font 11"
-confere "fonte do sistema (nome vazio) não vale" fonte -- ! desktop_familia_nerd ""
-confere "um dos terminais sem a fonte: não carregada" fonte PIDS="10 20" -- ! desktop_fonte_carregada x
-confere "fonte trocada (arquivo apagado): não carregada" fonte PIDS=40 -- ! desktop_fonte_carregada x
-confere "nenhum terminal aberto: nada a recarregar" fonte PIDS= -- desktop_fonte_carregada x
-confere "já carregada: segue sem recarregar" fonte PIDS=10 -- desktop_recarrega_fontes x 2
-confere "e não mexe na pasta de fontes" test ! -e "$tmp/home/.local/share/fonts"
-confere "avisa a sessão e o terminal carrega a fonte" \
-  fonte PIDS=20 RECARREGA="$terminais/proc/20/maps" -- desktop_recarrega_fontes x 3
-confere "não carregou: falha, e o resumo pede para fechar o terminal" \
-  fonte PIDS=30 -- ! desktop_recarrega_fontes x 2
-confere "não deixa arquivo na pasta de fontes" test ! -e "$tmp/home/.local/share/fonts/.lvl9-recarrega"
 
 # ─── Sem terminal (Claude Code, CI) ─────────────────────────────────
 echo "== sem terminal =="

@@ -114,11 +114,9 @@ cmd_doctor() {
   source "$LVL9_REPO/lib/desktop.sh"
   if [[ $modo == desktop ]] && desktop_sessao_ok; then   # por SSH não dá para ler o xfconf da sessão
     local fonte familia; fonte=$(desktop_fonte_atual)
-    if ! familia=$(desktop_familia_nerd "$fonte"); then
-      ui_check erro "Fonte do terminal" "${fonte:-a do sistema} (não é uma Nerd Font instalada)"; (( problemas++ ))
-    elif ! desktop_fonte_carregada "$familia"; then
-      ui_check erro "Fonte do terminal" "$familia não carregou: feche todas as janelas do terminal"; (( problemas++ ))
-    else ui_check ok "Fonte do terminal" "$familia"; fi
+    if familia=$(desktop_familia_nerd "$fonte"); then ui_check ok "Fonte do terminal" "$familia"
+    elif [[ -e $LVL9_FONTE_PENDENTE ]]; then ui_check aviso "Fonte do terminal" "a nova entra quando você fechar o terminal"
+    else ui_check erro "Fonte do terminal" "${fonte:-a do sistema} (não é uma Nerd Font instalada)"; (( problemas++ )); fi
   fi
 
   ui_secao "Serviços"
@@ -187,8 +185,8 @@ cmd_pref() {   # cmd_pref chave on|off
 cmd_desktop() {
   # shellcheck source=../lib/desktop.sh
   source "$LVL9_REPO/lib/desktop.sh"
-  desktop_aplica || return 1
-  rm -f "$HOME/.config/autostart/lvl9-desktop.desktop"
+  desktop_aplica "${1:-}" || return 1
+  [[ -e $LVL9_FONTE_PENDENTE ]] || rm -f "$HOME/.config/autostart/lvl9-desktop.desktop"
 }
 
 case ${1:-} in
@@ -198,7 +196,7 @@ case ${1:-} in
   dicas)             cmd_pref dicas "${2:-}" ;;
   fastfetch)         cmd_pref fastfetch "${2:-}" ;;
   avisos)            cmd_pref avisos "${2:-}" ;;
-  desktop)           cmd_desktop ;;
+  desktop)           cmd_desktop "${2:-}" ;;
   versao|version|--version|-v) echo "lvl9 $(versao)" ;;
   tema|ajuda|help|ip)
     ui_texto "\"lvl9 $1\" funciona no terminal interativo (abra um terminal novo se acabou de instalar)" ;;

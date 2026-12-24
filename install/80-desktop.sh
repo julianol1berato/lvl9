@@ -7,7 +7,11 @@ executa() {
     info "XFCE não encontrado; instalando (a pedido)"
     apt_instala xfce4 xfce4-terminal dbus-x11
   fi
-  apt_instala xfce4-terminal flameshot
+  apt_instala xfce4-terminal
+  # Flameshot do projeto (v15): o 13.x das distros abre a seleção no lugar errado quando os
+  # monitores estão um em cima do outro. O Debian 12 não tem .deb do projeto e fica com o do apt.
+  instala_deb flameshot
+  if deb_atualizado flameshot; then flameshot_config; fi
 
   # Esquema de cores também como preset em Preferências → Cores do xfce4-terminal
   copia config/xfce/lvl9-tokyo-night.theme /usr/share/xfce4/terminal/colorschemes/lvl9-tokyo-night.theme

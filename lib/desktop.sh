@@ -88,3 +88,20 @@ desktop_familia_nerd() {
   done < <(fc-list : family 2>/dev/null | tr ',' '\n')
   [[ -n $achada ]] && printf '%s\n' "$achada"
 }
+
+# ─── Flameshot ──────────────────────────────────────────────────────
+# A partir do 14 ele captura um monitor por vez e pergunta qual. Com captureActiveMonitor, usa
+# direto o monitor onde está o mouse. É só o padrão: se a opção já está no arquivo (também como
+# false), vale a escolha da pessoa. O 13.x não conhece a opção e acusaria erro na configuração.
+flameshot_config() {
+  local ini="$HOME/.config/flameshot/flameshot.ini"
+  grep -qs '^captureActiveMonitor=' "$ini" && return 0
+  mkdir -p "${ini%/*}"
+  if grep -qs '^\[General\]' "$ini"; then
+    faz_backup "$ini"
+    sed -i '/^\[General\]/a captureActiveMonitor=true' "$ini"
+  else
+    printf '[General]\ncaptureActiveMonitor=true\n' >> "$ini"
+  fi
+  mudou "flameshot: captura o monitor onde está o mouse"
+}

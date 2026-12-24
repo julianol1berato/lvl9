@@ -393,13 +393,50 @@ confere "confirmação usa o padrão (não)" lvl9 LVL9_AUTO=1 -- ! ui_confirma "
 confere "confirmação usa o padrão (sim)" lvl9 LVL9_AUTO=1 -- ui_confirma "?" sim
 confere "LVL9_AUTO_RESPOSTA=sim responde sim" lvl9 LVL9_AUTO=1 LVL9_AUTO_RESPOSTA=sim -- ui_confirma "?" nao
 
+# ─── Flameshot ──────────────────────────────────────────────────────
+echo "== flameshot =="
+# dpkg-query falso: devolve a versão em $INSTALADA (vazia: pacote não instalado)
+mkdir -p "$tmp/bin-deb"
+cat > "$tmp/bin-deb/dpkg-query" <<'EOF'
+#!/bin/sh
+[ -n "$INSTALADA" ] && printf 'installed %s' "$INSTALADA"
+EOF
+chmod +x "$tmp/bin-deb/dpkg-query"
+printf 'flameshot-ubuntu-26.04 %s v15.0.0 https://x/f.zip 0\n' amd64 arm64 > "$tmp/lock-deb"
+deb() {   # deb distro versão instalada -- [!] função args...
+  local id=$1 v=$2 inst=$3; shift 4
+  env -i HOME="$tmp/home" PATH="$tmp/bin-deb:/usr/bin:/bin" INSTALADA="$inst" bash -c '
+    source "$0/lib/comum.sh"; LVL9_LOCK=$1 OS_ID=$2 OS_VERSAO=$3; shift 3
+    if [[ $1 == "!" ]]; then shift; ! "$@"; else "$@"; fi' "$raiz" "$tmp/lock-deb" "$id" "$v" "$@" </dev/null
+}
+confere "distro com .deb no lock" igual flameshot-ubuntu-26.04 deb ubuntu 26.04 "" -- deb_do_lock flameshot
+confere "distro sem .deb no lock (usa o apt)" deb debian 12 "" -- ! deb_do_lock flameshot
+confere "não instalado: instala" deb ubuntu 26.04 "" -- ! deb_atualizado flameshot
+confere "13.3 do apt: atualiza" deb ubuntu 26.04 "13.3.0+git20251204-1" -- ! deb_atualizado flameshot
+confere "15.0.0-1 é a do lock" deb ubuntu 26.04 "15.0.0-1" -- deb_atualizado flameshot
+confere "mais nova que a do lock: não faz downgrade" deb ubuntu 26.04 "15.1.0-1" -- deb_atualizado flameshot
+ini="$tmp/home/.config/flameshot/flameshot.ini"
+config() {   # config [conteúdo do ini] → o ini depois do flameshot_config, duas vezes
+  rm -rf "${ini%/*}"
+  if (( $# )); then mkdir -p "${ini%/*}"; printf '%s\n' "$@" > "$ini"; fi
+  env -i HOME="$tmp/home" PATH=/usr/bin:/bin bash -c '
+    source "$0/lib/comum.sh"; source "$0/lib/desktop.sh"
+    flameshot_config && flameshot_config' "$raiz" >/dev/null && cat "$ini"
+}
+confere "sem configuração: cria com o monitor do mouse" igual $'[General]\ncaptureActiveMonitor=true' config
+confere "com configuração: acrescenta e mantém o resto" igual \
+  $'[General]\ncaptureActiveMonitor=true\nuiColor=#740096\n\n[Shortcuts]\nTYPE_COPY=Return' \
+  config '[General]' 'uiColor=#740096' '' '[Shortcuts]' 'TYPE_COPY=Return'
+confere "quem desligou continua desligado" igual $'[General]\ncaptureActiveMonitor=false' \
+  config '[General]' 'captureActiveMonitor=false'
+
 # ─── versions.lock × ferramentas.tsv ────────────────────────────────
 echo "== versions.lock =="
 lock_completo() {   # cada ferramenta tem as entradas certas, com URL https e sha256 (ou commit)
   local nome tipo archs a linha n=0
   while read -r nome _ tipo _; do
     [[ -z $nome || $nome == \#* ]] && continue
-    archs=all; [[ $tipo == bin ]] && archs="amd64 arm64"
+    archs=all; [[ $tipo == bin || $tipo == deb ]] && archs="amd64 arm64"
     for a in $archs; do
       linha=$(awk -v n="$nome" -v a="$a" '$1 == n && $2 == a' "$raiz/versions.lock")
       [[ $(grep -c . <<< "$linha") == 1 ]] || { echo "$nome $a: $(grep -c . <<< "$linha") entradas"; return 1; }

@@ -58,6 +58,14 @@ if [[ $modo == desktop ]]; then
       ! test -e ~/startwm.sh && ! sudo test -e /etc/polkit-1/rules.d/45-lvl9-colord.rules'
   fi
   confere "flameshot" dpkg -s flameshot
+  lvl9_os
+  if deb_do_lock flameshot >/dev/null; then
+    confere "flameshot na versão do lock" deb_atualizado flameshot
+    confere "flameshot abre" env QT_QPA_PLATFORM=offscreen flameshot --version
+    confere "flameshot usa o monitor do mouse" grep -qx 'captureActiveMonitor=true' ~/.config/flameshot/flameshot.ini
+  else
+    confere "flameshot do apt, sem a opção que ele não conhece" bash -c '! test -e ~/.config/flameshot/flameshot.ini'
+  fi
   confere "XFCE" command -v xfce4-session
   confere "esquema Tokyo Night do terminal" test -f /usr/share/xfce4/terminal/colorschemes/lvl9-tokyo-night.theme
   confere "ajuste do XFCE agendado para o login" test -f ~/.config/autostart/lvl9-desktop.desktop

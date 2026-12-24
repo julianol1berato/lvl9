@@ -3,16 +3,18 @@
 #
 # Colunas (separadas por espaços):
 #   nome     identificador no versions.lock
-#   grupo    base | dev | sysadmin | rede | claude   (os grupos da tela de escolha)
+#   grupo    base | dev | sysadmin | rede | claude   (os grupos da tela de escolha) · desktop (só no modo desktop)
 #   tipo     bin   → asset de release (arquivo compactado ou binário solto)
 #            fonte → asset de release com fontes (.tar.xz)
+#            deb   → asset de release (.deb, ou .zip com um .deb dentro) de uma distro: a linha se
+#                    chama pacote-distro-versão, e quem não tem linha usa o pacote do apt
 #            raw   → arquivo do repositório na tag da última release
 #            git   → último commit da branch padrão (verificado pelo hash do commit)
 #   repo     dono/repositório no GitHub
 #   amd64    bin/fonte: regex do nome do asset para x86_64 · raw: caminho no repositório · git: -
 #   arm64    idem, para aarch64
 #   instala  bin: binários a copiar para /usr/local/bin, "arquivo[:destino]" separados por vírgula;
-#            "@" é o próprio asset baixado (para binários soltos) · fonte: nome da pasta · outros: -
+#            "@" é o próprio asset baixado (para binários soltos) · fonte: nome da pasta · deb: nome do pacote · outros: -
 #
 # nome          grupo     tipo   repo                          amd64                                          arm64                                           instala
 gum             base      bin    charmbracelet/gum             _Linux_x86_64\.tar\.gz$                        _Linux_arm64\.tar\.gz$                          gum
@@ -46,3 +48,6 @@ vim-plug        base      raw    junegunn/vim-plug             plug.vim         
 fzf-vim         base      raw    junegunn/fzf                  plugin/fzf.vim                                 plugin/fzf.vim                                  -
 halcyon-vim     base      git    julianol1berato/halcyon-vim   -                                              -                                               -
 statusbar       claude    git    9LEVEL/statusbar-claude       -                                              -                                               -
+flameshot-debian-13      desktop deb flameshot-org/flameshot -debian-13-amd64\.zip$ -debian-13-arm64\.zip$ flameshot
+flameshot-ubuntu-24.04   desktop deb flameshot-org/flameshot -ubuntu-24\.04-amd64\.zip$ -ubuntu-24\.04-arm64\.zip$ flameshot
+flameshot-ubuntu-26.04   desktop deb flameshot-org/flameshot -ubuntu-26\.04-amd64\.zip$ -ubuntu-26\.04-arm64\.zip$ flameshot

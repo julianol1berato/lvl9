@@ -275,6 +275,49 @@ marca_versao() {
   como_root mv "$LVL9_SISTEMA/versoes.novo" "$LVL9_SISTEMA/versoes"
 }
 
+# ─── Pacotes .deb do GitHub ─────────────────────────────────────────
+# deb_do_lock pacote → nome da linha do lock para esta distro e versão (falha se não houver)
+deb_do_lock() {
+  local nome
+  [[ -n ${OS_ID:-} ]] || lvl9_os
+  nome="$1-$OS_ID-$OS_VERSAO"
+  lock_le "$nome" 2>/dev/null && echo "$nome"
+}
+
+# Pacote instalado na versão do lock ou numa mais nova? (não faz downgrade)
+deb_atualizado() {
+  local nome inst
+  nome=$(deb_do_lock "$1") && lock_le "$nome" || return 1
+  inst=$(dpkg-query -W -f='${db:Status-Status} ${Version}' "$1" 2>/dev/null) || return 1
+  [[ $inst == 'installed '* ]] && dpkg --compare-versions "${inst#* }" ge "${LOCK_VERSAO#v}"
+}
+
+# instala_deb pacote → o .deb do lock; numa distro sem .deb no lock, o pacote do apt
+instala_deb() {
+  local pacote=$1 nome tmp deb
+  if ! nome=$(deb_do_lock "$pacote"); then
+    info "$pacote: sem pacote do projeto para $OS_NOME; usando o do apt"
+    apt_instala "$pacote"
+    return
+  fi
+  lock_le "$nome" || return 1
+  if deb_atualizado "$pacote"; then info "$pacote já está na versão do lock"; return 0; fi
+  tmp=$(mktemp -d)
+  baixa_verificado "$nome" "$tmp/asset" || { rm -rf "$tmp"; return 1; }
+  extrai "$tmp/asset" "$tmp/x" "${LOCK_URL##*/}"
+  if [[ -f $tmp/x/@ ]]; then mv "$tmp/x/@" "$tmp/x/$pacote.deb"; fi   # .deb solto, sem zip
+  deb=$(find "$tmp/x" -type f -name '*.deb' ! -name '*dbgsym*' -print -quit)
+  if [[ -z $deb || $(dpkg-deb -f "$deb" Package 2>/dev/null) != "$pacote" ]]; then
+    rm -rf "$tmp"; falha "o download de $nome não traz o pacote $pacote"; return 1
+  fi
+  apt_indices   # as dependências vêm do apt
+  como_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
+    -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confold "$deb" || { rm -rf "$tmp"; return 1; }
+  rm -rf "$tmp"
+  info "$pacote $LOCK_VERSAO"
+  mudou "$pacote $LOCK_VERSAO"
+}
+
 # ─── Arquivos ───────────────────────────────────────────────────────
 # Destinos fora do $HOME do usuário (/root, /usr, /etc) são gravados como root
 e_do_sistema() { [[ $1 != "$HOME"/* ]]; }

@@ -248,6 +248,10 @@ if (( atualiza )); then
   exit $(( falhas > 0 ))
 fi
 proximos=("abra um terminal novo para ver o prompt, o fastfetch e a dica do dia")
+# shellcheck source=lib/desktop.sh
+source "$LVL9_REPO/lib/desktop.sh"
+fonte_pendente=0; [[ $LVL9_MODO == desktop && -e $LVL9_FONTE_PENDENTE ]] && fonte_pendente=1
+(( fonte_pendente )) && proximos=("a fonte nova entra sozinha quando você fechar as janelas do terminal e abrir de novo")
 grupo_ativo sysadmin && proximos+=("faça logout/login para usar o docker sem sudo")
 [[ $LVL9_CLAUDE == sim ]] && proximos+=("rode claude para fazer login no Claude Code")
 proximos+=("Alt+H ou lvl9 ajuda: todos os comandos · lvl9 doctor: diagnóstico")
@@ -265,6 +269,11 @@ printf '\n'
 if ! auto && (( falhas == 0 )); then
   if ui_confirma "Abrir agora um terminal com o lvl9?" sim; then
     kill "$SUDO_VIVO" 2>/dev/null
+    # este terminal ainda não tem a fonte dos ícones: abre uma janela nova, que já nasce com ela
+    if (( fonte_pendente )) && desktop_abre_terminal; then
+      ui_ok "abri uma janela nova com o lvl9; esta você pode fechar quando quiser"
+      exit 0
+    fi
     exec bash -l
   fi
   ui_texto "abra um terminal novo (ou digite: exec bash) para ver o lvl9"

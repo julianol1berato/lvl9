@@ -24,6 +24,11 @@ executa() {
   if desktop_aplica; then
     rm -f "$HOME/.config/autostart/lvl9-desktop.desktop"
     info "aplicado na sessão XFCE atual"
+    if [[ -e $LVL9_FONTE_PENDENTE ]]; then
+      # se a sessão acabar antes de o terminal fechar, a troca acontece no próximo login
+      copia config/xfce/lvl9-desktop.desktop "$HOME/.config/autostart/lvl9-desktop.desktop"
+      info "terminal aberto mantido como está; a fonte nova entra quando ele fechar"
+    fi
   else
     # Instalação fora da sessão gráfica (SSH, TTY): aplica sozinho no próximo login
     copia config/xfce/lvl9-desktop.desktop "$HOME/.config/autostart/lvl9-desktop.desktop"

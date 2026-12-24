@@ -199,6 +199,59 @@ so_com_snap() {
 confere "ajuste do firmware-notifier: só com o snap e só no desktop" so_com_snap
 confere "ajuste do firmware-notifier: uma condição só, com busctl" bash -c '[[ $(grep -c "^ExecCondition=" "$1") == 1 ]] && grep -q "busctl --user call .* NameHasOwner s org.freedesktop.Notifications" "$1"' _ "$raiz/config/systemd/10-lvl9-notificacoes.conf"
 
+# ─── Fonte no terminal que já estava aberto ─────────────────────────
+echo "== fonte do terminal =="
+mkdir -p "$tmp/bin-fonte"
+cat > "$tmp/bin-fonte/fc-list" <<'EOF'
+#!/bin/sh
+printf '%s\n' 'DejaVu Sans Mono' 'MathJax_Vector-Bold' 'JetBrainsMono Nerd Font,JetBrainsMono NF' \
+  'JetBrainsMono Nerd Font Mono,JetBrainsMono NFM,JetBrainsMono NFM Medium'
+EOF
+cat > "$tmp/bin-fonte/fc-match" <<'EOF'
+#!/bin/sh
+printf /fontes/Jet.ttf
+EOF
+cat > "$tmp/bin-fonte/pgrep" <<'EOF'
+#!/bin/sh
+echo "$PIDS"
+EOF
+# o sleep falso faz o papel do xfsettingsd: com o arquivo na pasta vigiada, a fonte aparece
+cat > "$tmp/bin-fonte/sleep" <<'EOF'
+#!/bin/sh
+if [ -n "$RECARREGA" ] && [ -e "$HOME/.local/share/fonts/.lvl9-recarrega" ]; then
+  echo '7f00 r--p /fontes/Jet.ttf' >> "$RECARREGA"
+fi
+EOF
+chmod +x "$tmp"/bin-fonte/*
+terminais=$(maquina terminais proc/10/maps proc/20/maps proc/30/maps proc/40/maps)
+echo '7f00 r--p /fontes/Jet.ttf' > "$terminais/proc/10/maps"
+echo '7f00 r--p /fontes/DejaVu.ttf' | tee "$terminais/proc/20/maps" > "$terminais/proc/30/maps"
+echo '7f00 r--p /fontes/Jet.ttf (deleted)' > "$terminais/proc/40/maps"
+fonte() {   # fonte VAR=valor... -- [!] função args...  (com a lib/desktop.sh e os comandos falsos)
+  local amb=()
+  while [[ $1 != -- ]]; do amb+=("$1"); shift; done; shift
+  env -i HOME="$tmp/home" PATH="$tmp/bin-fonte:/usr/bin:/bin" LVL9_RAIZ="$terminais" "${amb[@]}" bash -c '
+    source "$0/lib/desktop.sh" || exit 99
+    if [[ $1 == "!" ]]; then shift; ! "$@"; else "$@"; fi' "$raiz" "$@" </dev/null
+}
+confere "reconhece a Nerd Font, com o nome mais completo" igual "JetBrainsMono Nerd Font Mono" \
+  fonte -- desktop_familia_nerd "JetBrainsMono Nerd Font Mono 11"
+confere "reconhece com estilo no nome" igual "JetBrainsMono Nerd Font" \
+  fonte -- desktop_familia_nerd "JetBrainsMono Nerd Font Bold 11"
+confere "MathJax não é Nerd Font" fonte -- ! desktop_familia_nerd "MathJax_Vector-Bold Bold 11"
+confere "Nerd Font que não está instalada não vale" fonte -- ! desktop_familia_nerd "Hack Nerd Font 11"
+confere "fonte do sistema (nome vazio) não vale" fonte -- ! desktop_familia_nerd ""
+confere "um dos terminais sem a fonte: não carregada" fonte PIDS="10 20" -- ! desktop_fonte_carregada x
+confere "fonte trocada (arquivo apagado): não carregada" fonte PIDS=40 -- ! desktop_fonte_carregada x
+confere "nenhum terminal aberto: nada a recarregar" fonte PIDS= -- desktop_fonte_carregada x
+confere "já carregada: segue sem recarregar" fonte PIDS=10 -- desktop_recarrega_fontes x 2
+confere "e não mexe na pasta de fontes" test ! -e "$tmp/home/.local/share/fonts"
+confere "avisa a sessão e o terminal carrega a fonte" \
+  fonte PIDS=20 RECARREGA="$terminais/proc/20/maps" -- desktop_recarrega_fontes x 3
+confere "não carregou: falha, e o resumo pede para fechar o terminal" \
+  fonte PIDS=30 -- ! desktop_recarrega_fontes x 2
+confere "não deixa arquivo na pasta de fontes" test ! -e "$tmp/home/.local/share/fonts/.lvl9-recarrega"
+
 # ─── Sem terminal (Claude Code, CI) ─────────────────────────────────
 echo "== sem terminal =="
 sem_tty() { setsid -w env -i HOME="$tmp/home" PATH=/usr/bin:/bin bash -c 'source "$0/lib/ui.sh"; echo "${LVL9_AUTO:-}"' "$raiz" </dev/null; }

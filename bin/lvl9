@@ -110,6 +110,16 @@ cmd_doctor() {
     if [[ $(fc-list : family 2>/dev/null) == *'JetBrainsMono Nerd Font'* ]]; then ui_check ok "Nerd Fonts" "JetBrainsMono, CaskaydiaMono"
     else ui_check erro "Nerd Fonts" "não encontradas"; (( problemas++ )); fi
   fi
+  # shellcheck source=../lib/desktop.sh
+  source "$LVL9_REPO/lib/desktop.sh"
+  if [[ $modo == desktop ]] && desktop_sessao_ok; then   # por SSH não dá para ler o xfconf da sessão
+    local fonte familia; fonte=$(desktop_fonte_atual)
+    if ! familia=$(desktop_familia_nerd "$fonte"); then
+      ui_check erro "Fonte do terminal" "${fonte:-a do sistema} (não é uma Nerd Font instalada)"; (( problemas++ ))
+    elif ! desktop_fonte_carregada "$familia"; then
+      ui_check erro "Fonte do terminal" "$familia não carregou: feche todas as janelas do terminal"; (( problemas++ ))
+    else ui_check ok "Fonte do terminal" "$familia"; fi
+  fi
 
   ui_secao "Serviços"
   if tem_systemd; then

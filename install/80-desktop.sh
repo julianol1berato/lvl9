@@ -24,6 +24,13 @@ executa() {
   if desktop_aplica; then
     rm -f "$HOME/.config/autostart/lvl9-desktop.desktop"
     info "aplicado na sessão XFCE atual"
+    # O terminal de onde o lvl9 foi instalado pode ter aberto antes de as fontes existirem
+    if desktop_recarrega_fontes "${LVL9_FONTE_TERMINAL% *}"; then
+      info "fonte do terminal: ${LVL9_FONTE_TERMINAL% *}"
+    else
+      : > "$LVL9_ESTADO/reabrir-terminal"   # o install.sh avisa no resumo
+      aviso "o terminal aberto não carregou a fonte: feche todas as janelas dele e abra de novo"
+    fi
   else
     # Instalação fora da sessão gráfica (SSH, TTY): aplica sozinho no próximo login
     copia config/xfce/lvl9-desktop.desktop "$HOME/.config/autostart/lvl9-desktop.desktop"

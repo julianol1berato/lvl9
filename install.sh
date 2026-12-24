@@ -18,6 +18,7 @@ if ! auto && [[ ! -t 0 ]] && { true </dev/tty; } 2>/dev/null; then exec </dev/tt
 mkdir -p "$LVL9_ESTADO" "$LVL9_CONFIG"
 : > "$LVL9_LOG"
 ln -sfn "$LVL9_LOG" "$LVL9_ESTADO/install.log"
+rm -f "$LVL9_ESTADO/reabrir-terminal"   # o passo do XFCE cria se o terminal não carregar a fonte
 
 # ─── 1. Verificações ────────────────────────────────────────────────
 auto || clear
@@ -203,6 +204,8 @@ fi
 # ─── 6. Resumo ──────────────────────────────────────────────────────
 printf '\n'
 proximos=("abra um terminal novo para ver o prompt, o fastfetch e a dica do dia")
+[[ -e $LVL9_ESTADO/reabrir-terminal ]] \
+  && proximos=("feche TODAS as janelas do terminal e abra de novo: a fonte nova só aparece assim")
 grupo_ativo sysadmin && proximos+=("faça logout/login para usar o docker sem sudo")
 [[ $LVL9_CLAUDE == sim ]] && proximos+=("rode claude para fazer login no Claude Code")
 proximos+=("Alt+H ou lvl9 ajuda: todos os comandos · lvl9 doctor: diagnóstico")

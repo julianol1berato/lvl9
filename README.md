@@ -217,6 +217,8 @@ lvl9 dicas on|off · lvl9 fastfetch on|off · lvl9 avisos on|off
   último commit, com o signoff e os testes do GitHub verdes. Para segurar um, ponha o rótulo
   `segurar`. Os PRs de versões, de outras pessoas, de fork e os que mexem nos workflows esperam o
   merge manual, depois de `gh pr checkout N && tools/ci.sh`.
+- **Release por tag.** Uma tag `v*` enviada ao GitHub vira release sozinha, com o texto da tag como
+  notas. O passo a passo está em [`tools/release.sh`](tools/release.sh).
 - **O root nunca lê configuração de um home.** Temas do starship podem executar comandos, então o
   prompt, os temas e os aliases ficam em `/usr/local/share/lvl9`, que só o root altera.
 - **Cópia com backup, não symlink.** Tudo o que é substituído vai antes para

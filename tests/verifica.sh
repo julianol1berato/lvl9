@@ -67,6 +67,7 @@ if [[ $modo == desktop ]]; then
     confere "flameshot do apt, sem a opção que ele não conhece" bash -c '! test -e ~/.config/flameshot/flameshot.ini'
   fi
   confere "XFCE" command -v xfce4-session
+  confere "ícone do tailscale no login" test -f ~/.config/autostart/lvl9-tailscale.desktop
   confere "esquema Tokyo Night do terminal" test -f /usr/share/xfce4/terminal/colorschemes/lvl9-tokyo-night.theme
   confere "ajuste do XFCE agendado para o login" test -f ~/.config/autostart/lvl9-desktop.desktop
   if grep -qx 'LVL9_XRDP=sim' ~/.config/lvl9/escolhas; then

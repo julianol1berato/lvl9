@@ -141,7 +141,14 @@ cmd_doctor() {
   fi
   if [[ ${LVL9_TAILSCALE:-nao} == sim ]]; then
     if tailscale status &>/dev/null; then ui_check ok "tailscale" "conectado"
-    else ui_check aviso "tailscale" "instalado, não conectado (sudo tailscale up)"; fi
+    else ui_check aviso "tailscale" "instalado, não conectado (sudo tailscale up --operator=$USER)"; fi
+    if [[ $modo == desktop ]]; then
+      local icone="$HOME/.config/autostart/lvl9-tailscale.desktop"
+      if [[ ! -e $icone ]]; then ui_check aviso "ícone do tailscale" "não instalado (lvl9 update)"
+      elif grep -q '^Hidden=true' "$icone"; then ui_check ok "ícone do tailscale" "desligado por você"
+      elif tailscale_bandeja_aberta; then ui_check ok "ícone do tailscale" "ao lado do relógio"
+      else ui_check aviso "ícone do tailscale" "fechado; abre no próximo login"; fi
+    fi
   fi
   if [[ ${LVL9_CLAUDE:-nao} == sim ]]; then
     if [[ -x $HOME/.local/bin/claude ]]; then ui_check ok "Claude Code" "$("$HOME/.local/bin/claude" --version 2>/dev/null | head -1)"

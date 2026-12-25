@@ -96,8 +96,8 @@ fi
 
 # ─── 2. Escolhas ────────────────────────────────────────────────────
 # Padrões: o que foi escolhido da última vez (ou tudo marcado, na primeira)
-LVL9_GRUPOS="base dev sysadmin rede" LVL9_TEMA=tokyo-night LVL9_TAILSCALE=nao LVL9_CLAUDE=sim
-modo=$LVL9_MODO xrdp_pedido=${LVL9_XRDP:-}
+LVL9_GRUPOS="base dev sysadmin rede" LVL9_TEMA=tokyo-night LVL9_CLAUDE=sim
+modo=$LVL9_MODO xrdp_pedido=${LVL9_XRDP:-} tailscale_pedido=${LVL9_TAILSCALE:-}
 # shellcheck disable=SC1091
 [[ -f $LVL9_CONFIG/escolhas ]] && source "$LVL9_CONFIG/escolhas"
 LVL9_MODO=$modo   # já decidido nas verificações (o LVL9_MODO do ambiente vale mais que o salvo)
@@ -105,6 +105,11 @@ LVL9_MODO=$modo   # já decidido nas verificações (o LVL9_MODO do ambiente val
 [[ -n $xrdp_pedido ]] && LVL9_XRDP=$xrdp_pedido
 LVL9_XRDP=$(lvl9_xrdp)
 [[ $LVL9_MODO == desktop ]] || LVL9_XRDP=nao
+# Tailscale: toda instalação leva, sem perguntar; só fica de fora com LVL9_TAILSCALE=nao no
+# ambiente. A atualização não instala o que não estava escolhido: mantém a resposta salva.
+if [[ -n $tailscale_pedido ]]; then LVL9_TAILSCALE=$tailscale_pedido
+elif (( ! atualiza )); then LVL9_TAILSCALE=sim
+else LVL9_TAILSCALE=${LVL9_TAILSCALE:-nao}; fi
 
 # Outra interface gráfica: o XFCE só é instalado com um "sim" de quem está na frente da tela.
 # Sem terminal (automação) não se pergunta nem se instala: para isso existe o LVL9_MODO=desktop.
@@ -135,6 +140,8 @@ if (( atualiza )); then
 else
   ui_secao "Componentes"
   ui_texto "Sempre instalados: starship · eza · bat · fd · rg · fzf · zoxide · jq · fastfetch · btop"
+  if [[ $LVL9_TAILSCALE == sim && $LVL9_MODO == desktop ]]; then ui_texto "Tailscale (VPN mesh), com o ícone ao lado do relógio"
+  elif [[ $LVL9_TAILSCALE == sim ]]; then ui_texto "Tailscale (VPN mesh)"; fi
   if [[ $LVL9_MODO == desktop ]]; then
     ui_texto "gum · mise + Node · gh · Nerd Fonts · vim halcyon · tmux · XFCE · flameshot"
   elif quer_fontes; then
@@ -179,8 +186,6 @@ else
       LVL9_XRDP=sim; ui_ok "xrdp"
     else LVL9_XRDP=nao; ui_texto "  xrdp (não)"; fi
   fi
-  padrao=nao; [[ $LVL9_TAILSCALE == sim ]] && padrao=sim
-  if ui_confirma "Instalar o Tailscale (VPN mesh)?" "$padrao"; then LVL9_TAILSCALE=sim; ui_ok "Tailscale"; else LVL9_TAILSCALE=nao; ui_texto "  Tailscale (não)"; fi
   padrao=nao; [[ $LVL9_CLAUDE == sim ]] && padrao=sim
   if ui_confirma "Instalar Claude Code + statusbar-claude + herdr (usuário e root)?" "$padrao"; then
     LVL9_CLAUDE=sim; ui_ok "Claude Code + statusbar-claude + herdr"
@@ -224,7 +229,7 @@ total=$(( SECONDS - inicio ))
 if [[ $LVL9_TAILSCALE == sim ]] && ! auto && (( ! atualiza )) && tem tailscale && ! tailscale status &>/dev/null; then
   printf '\n'
   if ui_confirma "Conectar o Tailscale agora? (abre um link de login)" sim; then
-    sudo tailscale up || ui_aviso "não conectou; depois rode: sudo tailscale up"
+    sudo tailscale up --operator="$USER" || ui_aviso "não conectou; depois rode: sudo tailscale up --operator=$USER"
   fi
 fi
 

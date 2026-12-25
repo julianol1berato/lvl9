@@ -372,7 +372,7 @@ update_enxuto() {
   ! sed -n '/^cmd_update()/,/^}/p' "$raiz/bin/lvl9" | grep -nE 'ui_confirma|--[a-z]' | grep -v 'git \|--ff-only\|--oneline\|--abbrev-ref\|--tags\|--always' || { echo "o lvl9 update pergunta algo ou tem flag"; return 1; }
   grep -q 'if (( atualiza )); then ui_secao "Atualizando"; else ui_secao "Instalando"; fi' "$raiz/install.sh" || { echo "a seção não muda de nome na atualização"; return 1; }
   # as perguntas ficam todas dentro do "else" da atualização
-  awk '/^if \(\( atualiza \)\); then$/ {d=1} /^fi   # fim das perguntas/ {d=0} !d && /ui_(multipla|uma) |ui_confirma "(Instalar o Tailscale|Instalar Claude|Começar)/' "$raiz/install.sh" | grep . && { echo "pergunta fora do bloco pulado na atualização"; return 1; }
+  awk '/^if \(\( atualiza \)\); then$/ {d=1} /^fi   # fim das perguntas/ {d=0} !d && /ui_(multipla|uma) |ui_confirma "(Instalar Claude|Começar)/' "$raiz/install.sh" | grep . && { echo "pergunta fora do bloco pulado na atualização"; return 1; }
   return 0
 }
 confere "update: usa as escolhas salvas, sem perguntas, e diz Atualizando" update_enxuto
@@ -429,6 +429,49 @@ confere "com configuração: acrescenta e mantém o resto" igual \
   config '[General]' 'uiColor=#740096' '' '[Shortcuts]' 'TYPE_COPY=Return'
 confere "quem desligou continua desligado" igual $'[General]\ncaptureActiveMonitor=false' \
   config '[General]' 'captureActiveMonitor=false'
+
+# ─── Tailscale ──────────────────────────────────────────────────────
+echo "== tailscale =="
+mkdir -p "$tmp/bin-ts"
+cat > "$tmp/bin-ts/tailscale" <<'EOF'
+#!/bin/sh
+case "$*" in
+  "systray --help") if [ -n "$ANTIGO" ]; then echo "USAGE tailscale [flags]"; else echo "USAGE tailscale systray"; fi ;;
+  "debug prefs") [ -z "$PARADO" ] || exit 1; echo "$OPERADOR" ;;
+  *) echo "$*" >> "$HOME/ts-chamadas" ;;
+esac
+EOF
+printf '#!/bin/sh\nshift\nexec "$@"\n' > "$tmp/bin-ts/sudo"
+# jq falso (o de verdade é uma ferramenta do lvl9 e pode não existir aqui): repassa o operador
+printf '#!/bin/sh\ncat\n' > "$tmp/bin-ts/jq"
+chmod +x "$tmp"/bin-ts/*
+ts() {   # ts VAR=valor... -- função  (sem sessão gráfica)
+  local amb=()
+  while [[ $1 != -- ]]; do amb+=("$1"); shift; done; shift
+  env -i HOME="$tmp/home" USER=teste PATH="$tmp/bin-ts:/usr/bin:/bin" "${amb[@]}" bash -c '
+    set -e; source "$0/lib/comum.sh"; source "$0/lib/desktop.sh"; "$@"' "$raiz" "$@" </dev/null
+}
+icone="$tmp/home/.config/autostart/lvl9-tailscale.desktop"
+operador() { : > "$tmp/home/ts-chamadas"; ts "$@" -- tailscale_operador >/dev/null && cat "$tmp/home/ts-chamadas"; }
+confere "sem operador: o usuário passa a ser" igual "set --operator=teste" operador
+confere "já tem operador: não troca" igual "" operador OPERADOR=outra
+confere "tailscaled parado: segue sem erro" operador PARADO=1
+confere "tailscale antigo, sem o ícone: só avisa" ts ANTIGO=1 -- tailscale_bandeja
+confere "e não deixa nada no login" test ! -e "$icone"
+confere "ícone entra no login" ts -- tailscale_bandeja
+confere "com o arquivo do repositório" cmp "$raiz/config/xfce/lvl9-tailscale.desktop" "$icone"
+echo 'Hidden=true' >> "$icone"
+ts -- tailscale_bandeja >/dev/null
+confere "quem desligou o ícone continua sem ele" grep -qx 'Hidden=true' "$icone"
+escolha_ts() {   # escolha_ts atualiza pedido salvo → o LVL9_TAILSCALE que o install.sh usa
+  local atualiza=$1 tailscale_pedido=$2 LVL9_TAILSCALE=$3
+  eval "$(sed -n '/^if \[\[ -n \$tailscale_pedido/,/^else LVL9_TAILSCALE/p' "$raiz/install.sh")"
+  echo "$LVL9_TAILSCALE"
+}
+confere "instalação: sempre com tailscale" igual sim escolha_ts 0 "" ""
+confere "LVL9_TAILSCALE=nao deixa de fora" igual nao escolha_ts 0 nao ""
+confere "atualização mantém o não salvo" igual nao escolha_ts 1 "" nao
+confere "atualização mantém o sim salvo" igual sim escolha_ts 1 "" sim
 
 # ─── versions.lock × ferramentas.tsv ────────────────────────────────
 echo "== versions.lock =="

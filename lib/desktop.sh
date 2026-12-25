@@ -105,3 +105,35 @@ flameshot_config() {
   fi
   mudou "flameshot: captura o monitor onde está o mouse"
 }
+
+# ─── Tailscale ──────────────────────────────────────────────────────
+# Operador: sem isso o menu do ícone só mostra o estado; conectar, desconectar e trocar o exit
+# node pediriam root. Se outro usuário da máquina já é o operador, continua sendo.
+tailscale_operador() {
+  local prefs atual
+  [[ $USER != root ]] || return 0
+  if ! prefs=$(tailscale debug prefs 2>/dev/null); then
+    info "tailscaled parado: o operador fica para a próxima atualização"; return 0
+  fi
+  atual=$(jq -r '.OperatorUser // ""' <<< "$prefs")
+  if [[ -n $atual ]]; then info "operador do tailscale: $atual"; return 0; fi
+  if como_root tailscale set --operator="$USER"; then mudou "tailscale: $USER controla sem sudo"
+  else aviso "sem operador; depois rode: sudo tailscale set --operator=$USER"; fi
+}
+
+# Ícone oficial (tailscale systray) na bandeja do painel: abre em todo login e, com a sessão
+# XFCE aberta, agora também. Quem o desligou em Sessão e inicialização continua sem ele.
+tailscale_bandeja() {
+  local auto="$HOME/.config/autostart/lvl9-tailscale.desktop"
+  # não sai com erro num tailscale antigo: mostra a ajuda geral, sem o subcomando
+  if [[ $(tailscale systray --help 2>&1) != *'tailscale systray'* ]]; then
+    aviso "este tailscale não tem o ícone da bandeja; atualize com: sudo tailscale update"; return 0
+  fi
+  if grep -qs '^Hidden=true' "$auto"; then info "ícone do tailscale desligado por você"; return 0; fi
+  copia config/xfce/lvl9-tailscale.desktop "$auto"
+  if [[ -n ${DISPLAY:-} ]] && desktop_sessao_ok && ! tailscale_bandeja_aberta; then
+    setsid -f tailscale systray </dev/null &>/dev/null
+    info "ícone do tailscale aberto ao lado do relógio"
+  fi
+}
+tailscale_bandeja_aberta() { pgrep -u "$(id -u)" -f '^([^ ]*/)?tailscale systray' >/dev/null; }

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Tailscale
+Comment=Ícone do Tailscale ao lado do relógio
+Exec=tailscale systray
+TryExec=tailscale
+OnlyShowIn=XFCE;
+Terminal=false
+X-GNOME-Autostart-enabled=true

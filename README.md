@@ -173,8 +173,9 @@ Marque **Claude Code** na instalação e ele vem completo, no seu usuário e no 
 | **Editor e terminal** | vim halcyon · tmux Tokyo Night (prefixo `Ctrl+a`) |
 | **Desktop** ¹ | XFCE · xfce4-terminal com Nerd Font e Tokyo Night · JetBrainsMono e CaskaydiaMono Nerd Font · flameshot 15 em `Print` e `Super+Shift+S`, no monitor onde está o mouse |
 | **xrdp** ² | sessão XFCE · som pelo RDP · sem o pedido de senha do colord a cada login |
+| **VPN** | Tailscale, sempre instalado; no desktop, com o ícone ao lado do relógio |
 | **Sistema** | fuso America/Sao_Paulo com NTP · locale pt_BR.UTF-8 |
-| **Opcional** | Tailscale · Claude Code + statusbar-claude + herdr |
+| **Opcional** | Claude Code + statusbar-claude + herdr |
 
 ¹ Só no modo desktop, que é o do XFCE. As Nerd Fonts vão também para máquinas com outra interface
 gráfica (GNOME, KDE…). Num servidor nada disso é instalado.
@@ -235,6 +236,10 @@ lvl9 dicas on|off · lvl9 fastfetch on|off · lvl9 avisos on|off
   instalação, com padrão não. Quem instalou uma versão anterior, que ligava o xrdp sempre, não é
   surpreendido: a atualização mantém o xrdp se o serviço está habilitado e o deixa de fora se você
   o desabilitou (`sudo systemctl disable --now xrdp`).
+- **Tailscale em toda instalação.** No desktop, o ícone oficial (`tailscale systray`) abre em todo
+  login, e o seu usuário vira o operador do Tailscale, para o menu conectar e desconectar sem sudo.
+  Para ficar sem ele, instale com `LVL9_TAILSCALE=nao`; para tirar só o ícone, desligue-o em
+  Sessão e inicialização. Quem já tinha respondido não continua sem ele no `lvl9 update`.
 - **Avisa, não conserta.** O terminal detecta (uma linha, só com problema), o `lvl9 doctor` explica
   (serviços com falha, crashes, firmware, reinício) e para por aí: o lvl9 não repara o host, não
   roda em segundo plano e não manda notificação. No doctor, esses itens são avisos e não contam

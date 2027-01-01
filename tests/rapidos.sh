@@ -30,6 +30,18 @@ lvl9() {   # lvl9 VAR=valor... -- [!] função args...
 }
 mkdir -p "$tmp/home/.config/lvl9"
 
+# ─── Colar no terminal ──────────────────────────────────────────────
+echo "== colar no terminal =="
+so_ctrl_q() {   # Ctrl+V ou Insert como quoted-insert deixam o ^[[200~ na linha ao colar
+  local saida
+  saida=$(env -i HOME="$tmp/home" TERM=xterm-256color LC_ALL=C LVL9_SILENCIO=1 "$@" PATH=/usr/bin:/bin \
+    bash --rcfile "$raiz/config/bash/rc" -ic 'bind -q quoted-insert' 2>/dev/null </dev/null)
+  echo "$saida"
+  [[ $saida == *'quoted-insert can be invoked via "\C-q".'* ]]
+}
+confere "só o Ctrl+Q insere literal, sem X" so_ctrl_q
+confere "só o Ctrl+Q insere literal, com X" so_ctrl_q DISPLAY=:0
+
 # ─── Interface gráfica e modo ───────────────────────────────────────
 echo "== detecção da interface gráfica =="
 maquina() {   # maquina nome arquivo... → raiz falsa com esses arquivos

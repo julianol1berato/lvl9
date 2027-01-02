@@ -1,0 +1,4 @@
+# lvl9: o NetworkManager não acompanha as redes do Docker (sem avisos de conexão a cada container).
+# br-???????????? é o nome que o Docker gera; uma bridge sua, como br-lan, fica de fora.
+[keyfile]
+unmanaged-devices=interface-name:docker0;interface-name:br-????????????;interface-name:veth*

@@ -82,9 +82,10 @@ cmd_diff() {
 
 # ─── doctor ─────────────────────────────────────────────────────────
 cmd_doctor() {
-  local nome grupo tipo problemas=0 avisos=0 escolhas="$HOME/.config/lvl9/escolhas" LVL9_GRUPOS="base dev sysadmin rede"
+  local nome grupo tipo problemas=0 avisos=0 escolhas="$HOME/.config/lvl9/escolhas" LVL9_GRUPOS="base dev docker sysadmin rede" LVL9_ESCOLHAS=1
   # shellcheck disable=SC1090
   [[ -f $escolhas ]] && source "$escolhas"
+  escolhas_migra
   local modo; modo=$(lvl9_modo)
   lvl9_os
   ui_banner
@@ -133,10 +134,17 @@ cmd_doctor() {
     if [[ $modo == desktop && $(lvl9_xrdp) == sim ]]; then
       if systemctl is-active -q xrdp; then ui_check ok "xrdp" "ativo"; else ui_check erro "xrdp" "parado"; (( problemas++ )); fi
     fi
-    if grupo_ativo sysadmin; then
+    if grupo_ativo docker; then
       if systemctl is-active -q docker; then ui_check ok "docker" "ativo"; else ui_check erro "docker" "parado"; (( problemas++ )); fi
       if [[ " $(id -nG) " == *' docker '* ]]; then ui_check ok "grupo docker" "$USER"
       else ui_check aviso "grupo docker" "vale após o próximo login"; fi
+      if quer_docker_rede; then
+        if ! docker_sysctl_ok; then
+          ui_check erro "redes do docker" "sem a regra do IPv6: o Chrome pode perder páginas"; (( problemas++ ))
+        elif systemctl is-active -q NetworkManager && ! nm_config | grep '^unmanaged-devices' >/dev/null; then
+          ui_check erro "redes do docker" "acompanhadas pelo NetworkManager"; (( problemas++ ))
+        else ui_check ok "redes do docker" "não mexem com a rede do desktop"; fi
+      fi
     fi
   fi
   if [[ ${LVL9_TAILSCALE:-nao} == sim ]]; then

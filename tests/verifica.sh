@@ -93,6 +93,8 @@ else
 fi
 echo "== serviços =="
 confere "docker" command -v docker
+confere "docker compose" docker compose version
+confere "docker salvo como escolha própria" bash -c 'grep -q "^LVL9_GRUPOS=.*\bdocker\b" ~/.config/lvl9/escolhas && grep -qx LVL9_ESCOLHAS=2 ~/.config/lvl9/escolhas'
 confere "usuário no grupo docker" bash -c 'getent group docker | grep -qw teste'
 confere "tailscale" command -v tailscale
 
@@ -121,6 +123,7 @@ LVL9_ATUALIZA=1 bash ~/.local/share/lvl9/install.sh > /tmp/atualiza.txt 2>&1; at
 sed -i 's/\x1b\[[0-9;?]*[a-zA-Z]//g' /tmp/atualiza.txt
 confere "segunda rodada termina sem erro" test "$atualizou" = 0
 confere "diz Atualizando, não Instalando" bash -c 'grep -q "Atualizando" /tmp/atualiza.txt && ! grep -qE "Instalando|Pronto para instalar" /tmp/atualiza.txt'
+confere "avisa o que já está instalado e mantém" bash -c 'grep -q "Já instalados nesta máquina" /tmp/atualiza.txt && grep -qE "tailscale .*mantido" /tmp/atualiza.txt && grep -qE "docker .*mantido" /tmp/atualiza.txt'
 confere "não refaz as perguntas" bash -c 'grep -q "Suas escolhas" /tmp/atualiza.txt && ! grep -qE "Componentes|Opcionais" /tmp/atualiza.txt'
 confere "as escolhas continuam as mesmas" cmp -s /tmp/escolhas-antes ~/.config/lvl9/escolhas
 confere "nenhuma mudança na máquina" bash -c 'if [[ -s ~/.local/state/lvl9/mudancas ]]; then cat ~/.local/state/lvl9/mudancas; exit 1; fi; grep -q "nada mudou nesta máquina" /tmp/atualiza.txt'

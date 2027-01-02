@@ -5,6 +5,7 @@ executa() {
   lvl9_os
   if tem docker; then
     info "docker já instalado: $(docker --version)"
+    docker compose version &>/dev/null || aviso "o docker já estava instalado, mas sem o Compose (pacote docker-compose-plugin ou docker-compose-v2)"
   elif curl -fsI "https://download.docker.com/linux/$OS_ID/dists/$OS_CODINOME/Release" >/dev/null; then
     local tmp fpr
     tmp=$(mktemp -d)
@@ -28,4 +29,5 @@ executa() {
   # Grupo docker: dispensa o sudo (equivale a acesso root; vale a partir do próximo login)
   grupo_poe "$USER" docker
   if tem_systemd; then servico_ativa docker; fi
+  docker_rede
 }

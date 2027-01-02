@@ -113,7 +113,7 @@ confere "XFCE ao lado de outra interface: só com um sim, no terminal" pergunta_
 # ─── Passos da instalação ───────────────────────────────────────────
 echo "== passos de cada modo =="
 passos() { lvl9 "$@" -- lvl9_passos | cut -d'|' -f2 | tr '\n' ' '; }
-tudo=(LVL9_GRUPOS="base dev sysadmin rede" LVL9_XRDP=sim LVL9_TAILSCALE=sim LVL9_CLAUDE=sim)
+tudo=(LVL9_GRUPOS="base dev docker sysadmin rede" LVL9_XRDP=sim LVL9_TAILSCALE=sim LVL9_CLAUDE=sim)
 confere "servidor: nada de fontes, XFCE ou xrdp" igual \
   "00-sistema.sh 10-ferramentas.sh 30-shell.sh 40-mise.sh 50-vim.sh 55-tmux.sh 60-git.sh 70-docker.sh 90-tailscale.sh 95-claude.sh " \
   passos LVL9_MODO=servidor LVL9_RAIZ="$servidor" "${tudo[@]}"
@@ -484,6 +484,88 @@ confere "instalação: sempre com tailscale" igual sim escolha_ts 0 "" ""
 confere "LVL9_TAILSCALE=nao deixa de fora" igual nao escolha_ts 0 nao ""
 confere "atualização mantém o não salvo" igual nao escolha_ts 1 "" nao
 confere "atualização mantém o sim salvo" igual sim escolha_ts 1 "" sim
+
+# ─── Docker: opção própria ──────────────────────────────────────────
+echo "== docker é uma escolha =="
+migra() { lvl9 "$@" -- eval 'escolhas_migra; echo "$LVL9_GRUPOS|$LVL9_ESCOLHAS"'; }
+confere "escolhas antigas com sysadmin: continua com o docker" igual "base dev docker sysadmin rede|2" migra LVL9_GRUPOS="base dev sysadmin rede"
+confere "escolhas antigas sem sysadmin: continua sem o docker" igual "base dev|2" migra LVL9_GRUPOS="base dev"
+confere "desmarcou só o docker: continua sem ele" igual "base sysadmin|2" migra LVL9_GRUPOS="base sysadmin" LVL9_ESCOLHAS=2
+confere "sysadmin sem docker: não instala o Docker" igual \
+  "00-sistema.sh 10-ferramentas.sh 30-shell.sh 40-mise.sh 50-vim.sh 55-tmux.sh " \
+  passos LVL9_MODO=servidor LVL9_RAIZ="$servidor" LVL9_GRUPOS="base sysadmin" LVL9_TAILSCALE=nao LVL9_CLAUDE=nao
+confere "docker sem sysadmin: instala o Docker" igual \
+  "00-sistema.sh 10-ferramentas.sh 30-shell.sh 40-mise.sh 50-vim.sh 55-tmux.sh 70-docker.sh " \
+  passos LVL9_MODO=servidor LVL9_RAIZ="$servidor" LVL9_GRUPOS="base docker" LVL9_TAILSCALE=nao LVL9_CLAUDE=nao
+docker_escolha() {
+  [[ $(awk '$1 == "lazydocker" {print $2}' "$raiz/ferramentas.tsv") == docker ]] || { echo "lazydocker fora do grupo docker"; return 1; }
+  [[ $(grep -c 'escolhas_migra$' "$raiz/install.sh" "$raiz/bin/lvl9" | grep -c ':1$') == 2 ]] || { echo "install.sh e doctor precisam migrar as escolhas"; return 1; }
+  grep -q 'LVL9_ESCOLHAS=%s' "$raiz/install.sh" || { echo "a versão das escolhas não é salva"; return 1; }
+  # na tela, "," separa os marcados e ":" separa o rótulo do valor: nenhum rótulo pode ter os dois
+  ! sed -n '/declare -A ROTULO=(/,/^  )/p' "$raiz/install.sh" | grep '\]=".*[,:]' || { echo "rótulo com , ou :"; return 1; }
+}
+confere "tela, doctor e lazydocker seguem o grupo docker" docker_escolha
+
+# ─── Docker: redes no desktop ───────────────────────────────────────
+echo "== redes do docker =="
+mkdir -p "$tmp/bin-nm"
+cat > "$tmp/bin-nm/NetworkManager" <<'EOF'
+#!/bin/sh
+printf '%s\n' '[main]' "$NM_TEM"
+EOF
+cat > "$tmp/bin-nm/systemctl" <<'EOF'
+#!/bin/sh
+[ -n "$NM_ATIVO" ]
+EOF
+chmod +x "$tmp"/bin-nm/*
+rede() {   # rede VAR=valor... → o que o docker_rede faria (a cópia e o nmcli só são anotados)
+  env -i HOME="$tmp/home" PATH="$tmp/bin-nm:/usr/bin:/bin" LVL9_MODO=desktop LVL9_RAIZ="$tmp/raiz-rede" "$@" bash -c '
+    set -e; source "$0/lib/comum.sh"; tem_systemd() { [[ -z ${SEM_SYSTEMD:-} ]]; }
+    LVL9_DOCKER_SYSCTL=$HOME/sysctl LVL9_DOCKER_NM=$HOME/nm
+    copia() { echo "copia ${1##*.}"; }; como_root() { echo "$*"; }; docker_rede' "$raiz" </dev/null
+}
+confere "desktop com NetworkManager: as duas regras, e recarrega" igual \
+  $'copia sysctl\ncopia networkmanager\nnmcli general reload conf' rede NM_ATIVO=1
+confere "sem NetworkManager: só a regra do IPv6" igual "copia sysctl" rede
+confere "unmanaged-devices já definido: não mexe" igual \
+  $'copia sysctl\n  · NetworkManager: unmanaged-devices já definido nesta máquina; mantido' rede NM_ATIVO=1 NM_TEM='unmanaged-devices=interface-name:eth9'
+confere "sem systemd: nada" igual "" rede NM_ATIVO=1 SEM_SYSTEMD=1
+confere "servidor: nada" igual "" rede NM_ATIVO=1 LVL9_MODO=servidor
+cp "$raiz/config/docker/90-lvl9-docker.networkmanager" "$tmp/home/nm"
+confere "regra já no lugar: não recarrega de novo" igual "copia sysctl" rede NM_ATIVO=1 LVL9_RAIZ=
+rm -f "$tmp/home/nm"
+confere "doctor: sem a regra do IPv6, acusa" lvl9 LVL9_RAIZ="$tmp/raiz-sysctl" -- ! docker_sysctl_ok
+mkdir -p "$tmp/raiz-sysctl/etc/sysctl.d"; cp "$raiz/config/docker/90-lvl9-docker.sysctl" "$tmp/raiz-sysctl/etc/sysctl.d/outro-nome.conf"
+confere "doctor: aceita a regra em qualquer arquivo" lvl9 LVL9_RAIZ="$tmp/raiz-sysctl" -- docker_sysctl_ok
+confere "só as bridges do Docker, nunca uma br-lan" bash -c '
+  r=$(sed -n "s/^unmanaged-devices=//p" "$1"); IFS=";" read -ra p <<< "${r//interface-name:/}"
+  casa() { local x; for x in "${p[@]}"; do [[ $1 == $x ]] && return 0; done; return 1; }
+  casa docker0 && casa br-1a2b3c4d5e6f && casa veth12ab && ! casa br-lan && ! casa br0 && ! casa eth0' _ \
+  "$raiz/config/docker/90-lvl9-docker.networkmanager"
+
+# ─── O que já está instalado ────────────────────────────────────────
+echo "== já instalados =="
+mkdir -p "$tmp/bin-ja" "$tmp/home-ja/.local/bin"
+cp "$tmp/bin-deb/dpkg-query" "$tmp/bin-ja/"
+printf '#!/bin/sh\necho "Docker version 29.1.0, build abc"\n' > "$tmp/bin-ja/docker"
+printf '#!/bin/sh\nprintf "1.90.0\\n  tailscale commit: x\\n"\n' > "$tmp/bin-ja/tailscale"
+printf '#!/bin/sh\necho "2.1.0 (Claude Code)"\n' > "$tmp/home-ja/.local/bin/claude"
+chmod +x "$tmp"/bin-ja/* "$tmp/home-ja/.local/bin/claude"
+ja() {   # ja VAR=valor... → a lista para um Ubuntu 26.04 com tudo escolhido
+  env -i HOME="$tmp/home-ja" PATH="$tmp/bin-ja:/usr/bin:/bin" LVL9_MODO=desktop "${tudo[@]}" "$@" bash -c '
+    set -e; source "$0/lib/comum.sh"; LVL9_LOCK=$1 OS_ID=ubuntu OS_VERSAO=26.04; ja_instalados' "$raiz" "$tmp/lock-deb" </dev/null
+}
+mantidos=$'docker|29.1.0|mantido\ntailscale|1.90.0|mantido\nClaude Code|2.1.0|mantido'
+confere "versão do lock: tudo mantido" igual $'flameshot|15.0.0-1|mantido\n'"$mantidos" ja INSTALADA=15.0.0-1
+confere "flameshot mais novo: mantido" igual $'flameshot|15.1.0-1|mantido\n'"$mantidos" ja INSTALADA=15.1.0-1
+confere "flameshot antigo: avisa que troca, e para qual" igual $'flameshot|13.3.0-1|será atualizado para 15.0.0\n'"$mantidos" ja INSTALADA=13.3.0-1
+confere "servidor não fala do flameshot" igual "$mantidos" ja INSTALADA=13.3.0-1 LVL9_MODO=servidor
+confere "não escolhido não aparece" igual "" ja LVL9_GRUPOS=base LVL9_TAILSCALE=nao LVL9_CLAUDE=nao
+avisa_antes() {   # o aviso sai antes do "Começar?" e, na atualização, antes do primeiro passo
+  local ordem; ordem=$(grep -oE '^  mostra_ja_instalados$|ui_confirma "Começar|^mapfile -t passos' "$raiz/install.sh" | tr -d ' ' | paste -sd' ')
+  [[ $ordem == 'mostra_ja_instalados mostra_ja_instalados ui_confirma"Começar mapfile-tpassos' ]] || { echo "ordem: $ordem"; return 1; }
+}
+confere "o aviso vem antes de qualquer mudança" avisa_antes
 
 # ─── versions.lock × ferramentas.tsv ────────────────────────────────
 echo "== versions.lock =="

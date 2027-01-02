@@ -73,6 +73,7 @@ roda "gs (git status)"              "cd proj && gs"              "No commits|##"
 roda "Alt+H: lista do catálogo"     "__lvl9_ajuda_lista"         "disco"
 roda "Alt+H: tecla ligada"          "bind -X"                    "__lvl9_ajuda_widget"
 roda "Ctrl+R/Ctrl+T do fzf"         "bind -X"                    "fzf"
+roda "colar: só o Ctrl+Q insere literal (sem ^[[200~)" "bind -q quoted-insert" 'via "\\C-q"\.'
 roda "dica do dia"                  "__lvl9_dica"                "dica"
 roda "prompt (starship ou bash-parrot)" "declare -F starship_precmd __prompt_parrot" "starship_precmd|__prompt_parrot"
 roda "lvl9 versao"                  "lvl9 versao"                "lvl9"

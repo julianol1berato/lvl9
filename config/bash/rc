@@ -50,6 +50,24 @@ bind '"\e[B": history-search-forward'    # ↓
 bind 'TAB: menu-complete'                # Tab cicla opções
 bind '"\e[Z": menu-complete-backward'    # Shift+Tab volta
 
+# Colar sem o ^[[200~ na linha. No bash, Ctrl+V e Insert são "quoted-insert": inserem a próxima
+# tecla literalmente. Apertar um deles e depois colar fazia o marcador de colagem aparecer.
+# Ctrl+V passa a colar a área de transferência (sem X, não faz nada); Insert não faz nada.
+# Para inserir um caractere literal continua valendo o Ctrl+Q.
+stty lnext undef 2>/dev/null   # senão o readline religa o Ctrl+V do tty como quoted-insert
+bind '"\e[2~": ""'
+if command -v xclip &>/dev/null && [[ -n ${DISPLAY:-} ]]; then
+  __lvl9_colar() {
+    local texto
+    texto=$(xclip -o -selection clipboard 2>/dev/null) || return 0
+    READLINE_LINE="${READLINE_LINE:0:READLINE_POINT}${texto}${READLINE_LINE:READLINE_POINT}"
+    READLINE_POINT=$(( READLINE_POINT + ${#texto} ))
+  }
+  bind -x '"\C-v": __lvl9_colar'
+else
+  bind -r '\C-v'
+fi
+
 # ─── Arquivos / listagem ────────────────────────────────────────────
 if command -v eza &>/dev/null; then
   # Tabela com cabeçalho: permissões, tamanho, dono, data, git

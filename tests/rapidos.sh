@@ -537,10 +537,13 @@ rm -f "$tmp/home/nm"
 confere "doctor: sem a regra do IPv6, acusa" lvl9 LVL9_RAIZ="$tmp/raiz-sysctl" -- ! docker_sysctl_ok
 mkdir -p "$tmp/raiz-sysctl/etc/sysctl.d"; cp "$raiz/config/docker/90-lvl9-docker.sysctl" "$tmp/raiz-sysctl/etc/sysctl.d/outro-nome.conf"
 confere "doctor: aceita a regra em qualquer arquivo" lvl9 LVL9_RAIZ="$tmp/raiz-sysctl" -- docker_sysctl_ok
-confere "só as bridges do Docker, nunca uma br-lan" bash -c '
+confere "IPv6 desligado só em veth* e vnet*, nunca em VPN ou na sua placa" igual $'net.ipv6.conf.veth*.disable_ipv6 = 1\nnet.ipv6.conf.vnet*.disable_ipv6 = 1' \
+  grep '^[^#]' "$raiz/config/docker/90-lvl9-docker.sysctl"
+confere "só redes temporárias, nunca uma br-lan, VPN ou placa" bash -c '
   r=$(sed -n "s/^unmanaged-devices=//p" "$1"); IFS=";" read -ra p <<< "${r//interface-name:/}"
   casa() { local x; for x in "${p[@]}"; do [[ $1 == $x ]] && return 0; done; return 1; }
-  casa docker0 && casa br-1a2b3c4d5e6f && casa veth12ab && ! casa br-lan && ! casa br0 && ! casa eth0' _ \
+  casa docker0 && casa docker_gwbridge && casa br-1a2b3c4d5e6f && casa veth12ab && casa vnet0 && casa podman1 &&
+  ! casa br-lan && ! casa br0 && ! casa virbr0 && ! casa eth0 && ! casa enp4s0 && ! casa tun0 && ! casa tap0 && ! casa tailscale0 && ! casa wg0' _ \
   "$raiz/config/docker/90-lvl9-docker.networkmanager"
 
 # ─── Versão na tela ─────────────────────────────────────────────────

@@ -269,9 +269,10 @@ só é trocado quando é mais antigo que o do <code>versions.lock</code>, e a te
 <summary><b>O Chrome mostra ERR_NETWORK_CHANGED quando subo ou paro containers.</b></summary>
 <br>
 Cada container cria uma interface no host, e o Chrome entende que a rede mudou. Em máquina com interface
-gráfica, o lvl9 desliga o IPv6 só nessas interfaces (<code>veth*</code>) e tira as redes do Docker do
-NetworkManager, se você ainda não definiu <code>unmanaged-devices</code>. O IPv6 da sua internet e o de
-dentro dos containers não mudam.
+gráfica, o lvl9 desliga o IPv6 só nessas interfaces temporárias (<code>veth*</code> dos containers e
+<code>vnet*</code> das máquinas virtuais) e tira as redes do Docker e do Podman do NetworkManager, se você
+ainda não definiu <code>unmanaged-devices</code>. O IPv6 da sua internet e o de dentro dos containers não
+mudam, e as VPNs ficam de fora.
 <br><br>
 Criar ou apagar uma <b>rede</b> do Docker ainda pode causar o erro, e o <code>docker compose down</code>
 apaga a do projeto. No dia a dia, prefira <code>docker compose stop</code> e <code>start</code>.

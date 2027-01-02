@@ -1,4 +1,6 @@
-# lvl9: o NetworkManager não acompanha as redes do Docker (sem avisos de conexão a cada container).
-# br-???????????? é o nome que o Docker gera; uma bridge sua, como br-lan, fica de fora.
+# lvl9: o NetworkManager não acompanha redes temporárias (sem avisos de conexão a cada container).
+# Docker: docker0 (padrão), docker_gwbridge (Swarm), br-<12 caracteres> (cada rede). Podman: podman*.
+# veth* é de cada container e vnet*, de cada máquina virtual. Uma bridge sua, como br-lan, e as
+# interfaces de VPN ficam de fora.
 [keyfile]
-unmanaged-devices=interface-name:docker0;interface-name:br-????????????;interface-name:veth*
+unmanaged-devices=interface-name:docker0;interface-name:docker_gwbridge;interface-name:br-????????????;interface-name:podman*;interface-name:veth*;interface-name:vnet*

@@ -3,7 +3,7 @@
 #
 # Colunas (separadas por espaços):
 #   nome     identificador no versions.lock
-#   grupo    base | dev | sysadmin | rede | claude   (os grupos da tela de escolha) · desktop (só no modo desktop)
+#   grupo    base | dev | docker | sysadmin | rede | claude   (os grupos da tela de escolha) · desktop (só no modo desktop)
 #   tipo     bin   → asset de release (arquivo compactado ou binário solto)
 #            fonte → asset de release com fontes (.tar.xz)
 #            deb   → asset de release (.deb, ou .zip com um .deb dentro) de uma distro: a linha se
@@ -37,7 +37,7 @@ yq              dev       bin    mikefarah/yq                  ^yq_linux_amd64$ 
 dust            sysadmin  bin    bootandy/dust                 x86_64-unknown-linux-musl\.tar\.gz$            aarch64-unknown-linux-musl\.tar\.gz$            dust
 duf             sysadmin  bin    muesli/duf                    _linux_x86_64\.tar\.gz$                        _linux_arm64\.tar\.gz$                          duf
 procs           sysadmin  bin    dalance/procs                 x86_64-linux\.zip$                             aarch64-linux\.zip$                             procs
-lazydocker      sysadmin  bin    jesseduffield/lazydocker      _linux_x86_64\.tar\.gz$                        _linux_arm64\.tar\.gz$                          lazydocker
+lazydocker      docker    bin    jesseduffield/lazydocker      _linux_x86_64\.tar\.gz$                        _linux_arm64\.tar\.gz$                          lazydocker
 doggo           rede      bin    mr-karan/doggo                ^doggo-linux-x86_64\.tar\.gz$                  ^doggo-linux-aarch64\.tar\.gz$                  doggo
 gping           rede      bin    orf/gping                     musl-x86_64\.tar\.gz$                          musl-arm64\.tar\.gz$                            gping
 trippy          rede      bin    fujiapple852/trippy           x86_64-unknown-linux-musl\.tar\.gz$            aarch64-unknown-linux-musl\.tar\.gz$            trip

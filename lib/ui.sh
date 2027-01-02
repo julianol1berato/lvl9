@@ -34,12 +34,12 @@ ui_banner() {
     '╚══════╝  ╚═══╝  ╚══════╝ ╚════╝ '
   )
   local -a grad=('#7aa2f7' '#7f9cf5' '#8a95f3' '#998ef1' '#a993ee' '#bb9af7')
-  local i
+  local i versao; versao=$(versao_legivel "${LVL9_VERSAO:-dev}")
   printf '\n'
   for i in "${!arte[@]}"; do printf '   %s%s%s\n' "$(cor "${grad[i]}")" "${arte[i]}" "$RST"; done
   printf '\n   %s9LEVEL%s %s·%s pré-setup Debian/Ubuntu + XFCE + xrdp %s·%s %s%s%s\n' \
     "$NEG$(cor "$C_ROXO")" "$RST" "$(cor "$C_CINZA")" "$RST" "$(cor "$C_CINZA")" "$RST" \
-    "$(cor "$C_CINZA")" "${LVL9_VERSAO:-dev}" "$RST"
+    "$NEG$(cor "$C_VERDE")" "${versao%% *}" "$RST"   # só a versão; os commits depois dela vão na verificação
 }
 
 # Linha de status do sistema, estilo "boot": [ OK ] item ........ valor

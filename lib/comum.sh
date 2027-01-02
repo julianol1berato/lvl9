@@ -110,7 +110,7 @@ lvl9_passos() {
   echo "Vim halcyon|50-vim.sh"
   echo "tmux|55-tmux.sh"
   grupo_ativo dev && echo "Git com delta|60-git.sh"
-  grupo_ativo sysadmin && echo "Docker Engine|70-docker.sh"
+  grupo_ativo docker && echo "Docker Engine e Compose|70-docker.sh"
   (( desktop )) && echo "XFCE, terminal e flameshot|80-desktop.sh"
   (( desktop )) && [[ ${LVL9_XRDP:-nao} == sim ]] && echo "xrdp|85-xrdp.sh"
   [[ ${LVL9_TAILSCALE:-nao} == sim ]] && echo "Tailscale|90-tailscale.sh"
@@ -188,6 +188,33 @@ grupo_poe() {
   if id -nG "$1" 2>/dev/null | tr ' ' '\n' | grep -qx "$2"; then info "$1 já está no grupo $2"; return 0; fi
   como_root usermod -aG "$2" "$1"
   mudou "$1 entrou no grupo $2"
+}
+
+# ─── Redes do Docker no desktop ─────────────────────────────────────
+# Subir ou parar um container mexe nas interfaces do host: o Chrome derruba páginas com
+# ERR_NETWORK_CHANGED e o applet de rede avisa que conectou e desconectou. Só em máquina com
+# interface gráfica: num servidor não há o que proteger, e veth* pode ser de outro programa.
+LVL9_DOCKER_SYSCTL=/etc/sysctl.d/90-lvl9-docker.conf
+LVL9_DOCKER_NM=/etc/NetworkManager/conf.d/90-lvl9-docker.conf
+quer_docker_rede() { quer_fontes && tem_systemd; }
+
+# O NetworkManager fica em /usr/sbin, fora do PATH do usuário no Debian
+nm_config() { PATH="$PATH:/usr/sbin:/sbin" NetworkManager --print-config 2>/dev/null; }
+# Alguém (a pessoa ou a distro) já escolheu o que o NetworkManager não gerencia?
+nm_ja_escolhido() { [[ ! -e ${LVL9_RAIZ:-}$LVL9_DOCKER_NM ]] && nm_config | grep '^unmanaged-devices' >/dev/null; }
+
+# A regra do IPv6 está valendo, neste arquivo ou em outro que a pessoa criou?
+docker_sysctl_ok() { grep -qsE '^net\.ipv6\.conf\.veth\*\.disable_ipv6 *= *1' "${LVL9_RAIZ:-}"/etc/sysctl.d/*.conf; }
+
+docker_rede() {
+  quer_docker_rede || return 0
+  copia config/docker/90-lvl9-docker.sysctl "$LVL9_DOCKER_SYSCTL"   # o udev aplica a cada interface nova
+  systemctl is-active -q NetworkManager || return 0
+  if nm_ja_escolhido; then info "NetworkManager: unmanaged-devices já definido nesta máquina; mantido"; return 0; fi
+  if ! cmp -s "$LVL9_REPO/config/docker/90-lvl9-docker.networkmanager" "$LVL9_DOCKER_NM"; then
+    copia config/docker/90-lvl9-docker.networkmanager "$LVL9_DOCKER_NM"
+    como_root nmcli general reload conf || aviso "NetworkManager não recarregou; a regra do Docker vale após reiniciar"
+  fi
 }
 
 # ─── versions.lock ──────────────────────────────────────────────────
@@ -372,5 +399,44 @@ como_alvo() {
 home_de() { if [[ $1 == root ]]; then echo /root; else echo "$HOME"; fi; }
 
 # ─── Escolhas ───────────────────────────────────────────────────────
-# Grupos escolhidos na tela (LVL9_GRUPOS="base dev sysadmin rede")
+# Grupos escolhidos na tela (LVL9_GRUPOS="base dev docker sysadmin rede")
 grupo_ativo() { [[ " $LVL9_GRUPOS " == *" $1 "* ]]; }
+
+# Até a v1 das escolhas, o Docker vinha dentro do grupo sysadmin. Quem o tinha continua com ele.
+escolhas_migra() {
+  if [[ ${LVL9_ESCOLHAS:-1} == 1 ]] && grupo_ativo sysadmin && ! grupo_ativo docker; then
+    LVL9_GRUPOS=${LVL9_GRUPOS/sysadmin/docker sysadmin}
+  fi
+  LVL9_ESCOLHAS=2
+}
+
+# versao_legivel v0.4.0-3-gabc1234 → "v0.4.0 + 3 commits (abc1234)"; uma tag exata fica como está
+versao_legivel() {
+  if [[ $1 =~ ^(v.+)-([0-9]+)-g([0-9a-f]+)$ ]]; then
+    local s=s; [[ ${BASH_REMATCH[2]} != 1 ]] || s=''
+    echo "${BASH_REMATCH[1]} + ${BASH_REMATCH[2]} commit$s (${BASH_REMATCH[3]})"
+  else echo "$1"; fi
+}
+
+# ─── O que já está na máquina ───────────────────────────────────────
+# Uma linha "nome|versão|o que o lvl9 vai fazer" por programa das escolhas atuais que já está
+# instalado. Aparece antes de qualquer mudança, para ninguém achar que vai ser sobrescrito.
+ja_instalados() {
+  local v nome
+  if modo_desktop && v=$(dpkg-query -W -f='${db:Status-Status} ${Version}' flameshot 2>/dev/null) && [[ $v == 'installed '* ]]; then
+    v=${v#* }
+    if nome=$(deb_do_lock flameshot) && ! deb_atualizado flameshot; then
+      lock_le "$nome"; echo "flameshot|$v|será atualizado para ${LOCK_VERSAO#v}"
+    else echo "flameshot|$v|mantido"; fi
+  fi
+  if grupo_ativo docker && tem docker; then
+    v=$(docker --version 2>/dev/null); v=${v#Docker version }; echo "docker|${v%%,*}|mantido"
+  fi
+  if [[ ${LVL9_TAILSCALE:-nao} == sim ]] && tem tailscale; then
+    v=$(tailscale version 2>/dev/null); echo "tailscale|${v%%$'\n'*}|mantido"
+  fi
+  if [[ ${LVL9_CLAUDE:-nao} == sim && -x $HOME/.local/bin/claude ]]; then
+    v=$("$HOME/.local/bin/claude" --version 2>/dev/null); echo "Claude Code|${v%% *}|mantido"
+  fi
+  return 0
+}

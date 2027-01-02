@@ -30,6 +30,7 @@ ui_banner
 ui_secao "Verificando o sistema"
 lvl9_os
 ARCH=$(lvl9_arch)
+ui_check ok "Versão do lvl9" "$(versao_legivel "$LVL9_VERSAO")"
 
 if (( EUID == 0 )); then
   ui_check erro "Usuário" "root"
@@ -96,10 +97,11 @@ fi
 
 # ─── 2. Escolhas ────────────────────────────────────────────────────
 # Padrões: o que foi escolhido da última vez (ou tudo marcado, na primeira)
-LVL9_GRUPOS="base dev sysadmin rede" LVL9_TEMA=tokyo-night LVL9_CLAUDE=sim
+LVL9_GRUPOS="base dev docker sysadmin rede" LVL9_TEMA=tokyo-night LVL9_CLAUDE=sim LVL9_ESCOLHAS=1
 modo=$LVL9_MODO xrdp_pedido=${LVL9_XRDP:-} tailscale_pedido=${LVL9_TAILSCALE:-}
 # shellcheck disable=SC1091
 [[ -f $LVL9_CONFIG/escolhas ]] && source "$LVL9_CONFIG/escolhas"
+escolhas_migra
 LVL9_MODO=$modo   # já decidido nas verificações (o LVL9_MODO do ambiente vale mais que o salvo)
 # xrdp: o do ambiente vale mais que o salvo; sem nenhum dos dois, o que a máquina já faz
 [[ -n $xrdp_pedido ]] && LVL9_XRDP=$xrdp_pedido
@@ -110,6 +112,18 @@ LVL9_XRDP=$(lvl9_xrdp)
 if [[ -n $tailscale_pedido ]]; then LVL9_TAILSCALE=$tailscale_pedido
 elif (( ! atualiza )); then LVL9_TAILSCALE=sim
 else LVL9_TAILSCALE=${LVL9_TAILSCALE:-nao}; fi
+
+# Antes de mexer em qualquer coisa: o que já existe e o que acontece com cada um
+mostra_ja_instalados() {
+  local lista nome versao destino estado
+  lista=$(ja_instalados); [[ -n $lista ]] || return 0
+  ui_secao "Já instalados nesta máquina"
+  while IFS='|' read -r nome versao destino; do
+    estado=ok; [[ $destino == mantido ]] || estado=aviso
+    ui_check "$estado" "$nome" "$versao · $destino"
+  done <<< "$lista"
+  ui_texto "mantido: o lvl9 não reinstala nem troca a versão. Arquivo substituído ganha backup."
+}
 
 # Outra interface gráfica: o XFCE só é instalado com um "sim" de quem está na frente da tela.
 # Sem terminal (automação) não se pergunta nem se instala: para isso existe o LVL9_MODO=desktop.
@@ -137,6 +151,7 @@ if (( atualiza )); then
     ui_texto "tailscale $(sim_nao "$LVL9_TAILSCALE") · claude $(sim_nao "$LVL9_CLAUDE")"
   fi
   ui_texto "a atualização mantém essas escolhas; para mudar, rode o instalador: bash ~/.local/share/lvl9/install.sh"
+  mostra_ja_instalados
 else
   ui_secao "Componentes"
   ui_texto "Sempre instalados: starship · eza · bat · fd · rg · fzf · zoxide · jq · fastfetch · btop"
@@ -151,17 +166,18 @@ else
   fi
   printf '\n'
   sel=()
-  for g in dev sysadmin rede; do grupo_ativo "$g" && sel+=("$g"); done
+  for g in dev docker sysadmin rede; do grupo_ativo "$g" && sel+=("$g"); done
   declare -A ROTULO=(
     [dev]="Dev        delta · lazygit · tldr · yq"
-    [sysadmin]="Sysadmin   Docker · lazydocker · dust · duf · procs"
+    [docker]="Docker     Engine · Compose · lazydocker (sem sudo = acesso de root)"
+    [sysadmin]="Sysadmin   dust · duf · procs"
     [rede]="Rede       nmap · doggo · gping · trippy · bandwhich · tcpdump"
   )
   sel_rot=(); for g in "${sel[@]}"; do sel_rot+=("${ROTULO[$g]}"); done
   escolhidos=$(IFS=,; ui_multipla "Grupos extras (x marca/desmarca · enter confirma)" "${sel_rot[*]}" \
-    "${ROTULO[dev]}:dev" "${ROTULO[sysadmin]}:sysadmin" "${ROTULO[rede]}:rede") || exit 130
+    "${ROTULO[dev]}:dev" "${ROTULO[docker]}:docker" "${ROTULO[sysadmin]}:sysadmin" "${ROTULO[rede]}:rede") || exit 130
   LVL9_GRUPOS="base $(echo $escolhidos)"
-  for g in dev sysadmin rede; do
+  for g in dev docker sysadmin rede; do
     if grupo_ativo "$g"; then ui_ok "${ROTULO[$g]}"; else ui_texto "  ${ROTULO[$g]%% *} (não)"; fi
   done
 
@@ -191,6 +207,8 @@ else
     LVL9_CLAUDE=sim; ui_ok "Claude Code + statusbar-claude + herdr"
   else LVL9_CLAUDE=nao; ui_texto "  Claude Code (não)"; fi
 
+  mostra_ja_instalados
+
   # ─── 3. Confirmação ─────────────────────────────────────────────────
   sim_nao() { if [[ $1 == sim ]]; then echo sim; else echo não; fi; }
   printf '\n'
@@ -207,8 +225,8 @@ else
   ui_confirma "Começar?" sim || { ui_texto "nada foi alterado."; exit 0; }
 fi   # fim das perguntas (puladas na atualização)
 
-printf 'LVL9_MODO=%s\nLVL9_GRUPOS="%s"\nLVL9_TEMA=%s\nLVL9_XRDP=%s\nLVL9_TAILSCALE=%s\nLVL9_CLAUDE=%s\n' \
-  "$LVL9_MODO" "$LVL9_GRUPOS" "$LVL9_TEMA" "$LVL9_XRDP" "$LVL9_TAILSCALE" "$LVL9_CLAUDE" > "$LVL9_CONFIG/escolhas"
+printf 'LVL9_MODO=%s\nLVL9_GRUPOS="%s"\nLVL9_TEMA=%s\nLVL9_XRDP=%s\nLVL9_TAILSCALE=%s\nLVL9_CLAUDE=%s\nLVL9_ESCOLHAS=%s\n' \
+  "$LVL9_MODO" "$LVL9_GRUPOS" "$LVL9_TEMA" "$LVL9_XRDP" "$LVL9_TAILSCALE" "$LVL9_CLAUDE" "$LVL9_ESCOLHAS" > "$LVL9_CONFIG/escolhas"
 export LVL9_GRUPOS LVL9_TEMA LVL9_XRDP LVL9_TAILSCALE LVL9_CLAUDE
 
 # ─── 4. Instalação ──────────────────────────────────────────────────
@@ -257,12 +275,12 @@ proximos=("abra um terminal novo para ver o prompt, o fastfetch e a dica do dia"
 source "$LVL9_REPO/lib/desktop.sh"
 fonte_pendente=0; [[ $LVL9_MODO == desktop && -e $LVL9_FONTE_PENDENTE ]] && fonte_pendente=1
 (( fonte_pendente )) && proximos=("a fonte nova entra sozinha quando você fechar as janelas do terminal e abrir de novo")
-grupo_ativo sysadmin && proximos+=("faça logout/login para usar o docker sem sudo")
+grupo_ativo docker && proximos+=("faça logout/login para usar o docker sem sudo")
 [[ $LVL9_CLAUDE == sim ]] && proximos+=("rode claude para fazer login no Claude Code")
 proximos+=("Alt+H ou lvl9 ajuda: todos os comandos · lvl9 doctor: diagnóstico")
 linhas=()
 for p in "${proximos[@]}"; do linhas+=("  › $p"); done
-if (( falhas == 0 )); then titulo="$(cor "$C_VERDE")${NEG}✔ lvl9 instalado em $(( total / 60 ))min $(( total % 60 ))s$RST"
+if (( falhas == 0 )); then titulo="$(cor "$C_VERDE")${NEG}✔ lvl9 $(versao_legivel "$LVL9_VERSAO") instalado em $(( total / 60 ))min $(( total % 60 ))s$RST"
 else titulo="$(cor "$C_AMARELO")${NEG}! lvl9 instalado com $falhas passo(s) com erro$RST"; fi
 ui_caixa "$titulo" "" "${linhas[@]}" "" \
   "$(cor "$C_CINZA")log:     ~/.local/state/lvl9/install.log$RST" \

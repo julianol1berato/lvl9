@@ -167,7 +167,8 @@ Marque **Claude Code** na instalação e ele vem completo, no seu usuário e no 
 |---|---|
 | **Sempre** | starship · eza · bat · fd · ripgrep · fzf · zoxide · jq · fastfetch · btop · gum · gh · mise com Node LTS |
 | **Dev** | delta (diff do git lado a lado) · lazygit · tldr · yq |
-| **Sysadmin** | Docker Engine · lazydocker · dust · duf · procs |
+| **Docker** | Docker Engine · Docker Compose · lazydocker (o seu usuário entra no grupo `docker`, que equivale a acesso de root) |
+| **Sysadmin** | dust · duf · procs |
 | **Rede** | nmap · doggo · gping · trippy · bandwhich · tcpdump · socat · mtr |
 | **Shell** | bash no estilo do Akita, prompt com 5 temas, aliases em inglês e pt-BR, `Alt+H`, fastfetch e dica ao abrir |
 | **Editor e terminal** | vim halcyon · tmux Tokyo Night (prefixo `Ctrl+a`) |
@@ -258,6 +259,23 @@ lvl9 dicas on|off · lvl9 fastfetch on|off · lvl9 avisos on|off
 <br>
 Pode, quantas vezes quiser. A tela já vem com as suas escolhas anteriores, e cada passo só mexe no
 que mudou. É o que o <code>lvl9 update</code> faz por baixo.
+<br><br>
+Antes de começar, ele lista o que já está instalado (flameshot, Docker, Tailscale, Claude Code), com a
+versão e o que vai acontecer. Docker, Tailscale e Claude Code são <b>mantidos</b> como estão. O flameshot
+só é trocado quando é mais antigo que o do <code>versions.lock</code>, e a tela avisa.
+</details>
+
+<details>
+<summary><b>O Chrome mostra ERR_NETWORK_CHANGED quando subo ou paro containers.</b></summary>
+<br>
+Cada container cria uma interface no host, e o Chrome entende que a rede mudou. Em máquina com interface
+gráfica, o lvl9 desliga o IPv6 só nessas interfaces temporárias (<code>veth*</code> dos containers e
+<code>vnet*</code> das máquinas virtuais) e tira as redes do Docker e do Podman do NetworkManager, se você
+ainda não definiu <code>unmanaged-devices</code>. O IPv6 da sua internet e o de dentro dos containers não
+mudam, e as VPNs ficam de fora.
+<br><br>
+Criar ou apagar uma <b>rede</b> do Docker ainda pode causar o erro, e o <code>docker compose down</code>
+apaga a do projeto. No dia a dia, prefira <code>docker compose stop</code> e <code>start</code>.
 </details>
 
 <details>

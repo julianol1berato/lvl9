@@ -1,0 +1,7 @@
+# lvl9: interfaces temporárias que ligam um container (veth*: Docker, Podman, LXC) ou uma máquina
+# virtual (vnet*: libvirt) a uma bridge não precisam de endereço IPv6 no host. Sem isto elas ganham
+# um fe80:: ao subir e o perdem ao parar, e o Chrome derruba páginas com ERR_NETWORK_CHANGED.
+# O IPv6 dentro do container ou da máquina virtual e o da sua rede não mudam.
+# tun* e tap* ficam de fora: são usadas por VPN, que pode precisar do IPv6.
+net.ipv6.conf.veth*.disable_ipv6 = 1
+net.ipv6.conf.vnet*.disable_ipv6 = 1

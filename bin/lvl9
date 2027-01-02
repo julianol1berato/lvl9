@@ -40,7 +40,8 @@ cmd_update() {
   [[ $(git -C "$CLONE" remote get-url origin 2>/dev/null) == */9LEVEL/lvl9* ]] \
     && git -C "$CLONE" remote set-url origin https://github.com/julianol1berato/lvl9.git
   git -C "$CLONE" fetch -q origin || { ui_erro "não consegui buscar o GitHub"; return 1; }
-  local ref novos
+  local ref novos de
+  de=$(git -C "$CLONE" describe --tags --always)
   ref=$(git -C "$CLONE" rev-parse --abbrev-ref '@{upstream}' 2>/dev/null || echo origin/main)
   novos=$(git -C "$CLONE" log --oneline "HEAD..$ref")
   if [[ -z $novos ]]; then
@@ -49,6 +50,7 @@ cmd_update() {
     ui_texto "novidades:"; printf '%s\n' "$novos" | sed 's/^/     /'
     printf '\n'
     git -C "$CLONE" merge -q --ff-only "$ref" || { ui_erro "o clone tem mudanças locais; resolva em $CLONE"; return 1; }
+    ui_ok "versão: $(versao_legivel "$de") → $(versao_legivel "$(git -C "$CLONE" describe --tags --always)")"
   fi
   # atualização: as escolhas salvas, sem perguntas (para mudar uma, roda-se o install.sh)
   LVL9_ATUALIZA=1 exec bash "$CLONE/install.sh"
@@ -90,6 +92,7 @@ cmd_doctor() {
   lvl9_os
   ui_banner
   ui_secao "Sistema"
+  ui_check ok "Versão do lvl9" "$(versao_legivel "$LVL9_VERSAO")"
   ui_check ok "Modo" "$modo"
   if lvl9_os_suportado; then ui_check ok "Sistema" "$OS_NOME"; else ui_check aviso "Sistema" "$OS_NOME (não testado)"; fi
   ui_check ok "Arquitetura" "$(lvl9_arch)"

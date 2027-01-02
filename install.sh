@@ -30,6 +30,7 @@ ui_banner
 ui_secao "Verificando o sistema"
 lvl9_os
 ARCH=$(lvl9_arch)
+ui_check ok "Versão do lvl9" "$(versao_legivel "$LVL9_VERSAO")"
 
 if (( EUID == 0 )); then
   ui_check erro "Usuário" "root"
@@ -279,7 +280,7 @@ grupo_ativo docker && proximos+=("faça logout/login para usar o docker sem sudo
 proximos+=("Alt+H ou lvl9 ajuda: todos os comandos · lvl9 doctor: diagnóstico")
 linhas=()
 for p in "${proximos[@]}"; do linhas+=("  › $p"); done
-if (( falhas == 0 )); then titulo="$(cor "$C_VERDE")${NEG}✔ lvl9 instalado em $(( total / 60 ))min $(( total % 60 ))s$RST"
+if (( falhas == 0 )); then titulo="$(cor "$C_VERDE")${NEG}✔ lvl9 $(versao_legivel "$LVL9_VERSAO") instalado em $(( total / 60 ))min $(( total % 60 ))s$RST"
 else titulo="$(cor "$C_AMARELO")${NEG}! lvl9 instalado com $falhas passo(s) com erro$RST"; fi
 ui_caixa "$titulo" "" "${linhas[@]}" "" \
   "$(cor "$C_CINZA")log:     ~/.local/state/lvl9/install.log$RST" \

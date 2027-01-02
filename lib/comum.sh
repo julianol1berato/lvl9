@@ -410,6 +410,14 @@ escolhas_migra() {
   LVL9_ESCOLHAS=2
 }
 
+# versao_legivel v0.4.0-3-gabc1234 → "v0.4.0 + 3 commits (abc1234)"; uma tag exata fica como está
+versao_legivel() {
+  if [[ $1 =~ ^(v.+)-([0-9]+)-g([0-9a-f]+)$ ]]; then
+    local s=s; [[ ${BASH_REMATCH[2]} != 1 ]] || s=''
+    echo "${BASH_REMATCH[1]} + ${BASH_REMATCH[2]} commit$s (${BASH_REMATCH[3]})"
+  else echo "$1"; fi
+}
+
 # ─── O que já está na máquina ───────────────────────────────────────
 # Uma linha "nome|versão|o que o lvl9 vai fazer" por programa das escolhas atuais que já está
 # instalado. Aparece antes de qualquer mudança, para ninguém achar que vai ser sobrescrito.

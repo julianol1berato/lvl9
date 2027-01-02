@@ -2,7 +2,7 @@
 Output "docs/img/instalador.gif"
 Source docs/tapes/_base.tape
 Set Width 1280
-Set Height 980
+Set Height 1080
 Set FontSize 16
 Set Framerate 20
 Set TypingSpeed 35ms
@@ -13,7 +13,7 @@ Sleep 600ms
 Enter
 Wait+Screen@90s /Grupos extras/
 Sleep 1.5s
-Down Sleep 400ms Down Sleep 500ms Type "x" Sleep 700ms Type "x" Sleep 600ms Up Sleep 400ms Up Sleep 600ms
+Down Sleep 700ms Type "x" Sleep 700ms Type "x" Sleep 600ms Up Sleep 600ms
 Screenshot docs/img/escolhas.png
 Sleep 1.5s
 Enter

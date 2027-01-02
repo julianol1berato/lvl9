@@ -24,7 +24,8 @@ for c in "${cenas[@]}"; do
   for tentativa in 1 2 3; do
     marco=$(mktemp)
     # fundo da moldura: degradê azul → roxo da marca
-    "${docker[@]}" run --rm --hostname 9level --network lvl9-docs --ip 192.168.10.21 \
+    # LVL9_ORIGEM: o boot.sh instala este código, e não o da main do GitHub (a tela é a do PR)
+    "${docker[@]}" run --rm -e LVL9_ORIGEM=/lvl9-src --hostname 9level --network lvl9-docs --ip 192.168.10.21 \
       -v "$raiz/docs:/vhs/docs" --entrypoint bash lvl9-docs -c "
       ffmpeg -loglevel error -f lavfi -i 'gradients=s=1600x1000:c0=0x7aa2f7:c1=0xbb9af7:x0=0:y0=0:x1=1600:y1=1000:n=2' -frames:v 1 /tmp/fundo.png &&
       vhs docs/tapes/$c.tape" >"/tmp/lvl9-vhs-$c.log" 2>&1 || true

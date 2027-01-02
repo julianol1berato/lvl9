@@ -40,11 +40,13 @@ main() {
     # Testes: usa uma cópia local do repositório em vez do GitHub
     rm -rf "$destino"; mkdir -p "${destino%/*}"; cp -a "$LVL9_ORIGEM" "$destino"
   elif [[ -d $destino/.git ]]; then
-    git -C "$destino" fetch -q --depth 1 origin "$ref"
+    # instalações antigas vieram sem o histórico, e sem ele não dá para saber a versão
+    local raso=(); [[ $(git -C "$destino" rev-parse --is-shallow-repository) != true ]] || raso=(--unshallow)
+    git -C "$destino" fetch -q --tags --filter=blob:none "${raso[@]}" origin "$ref"
     git -C "$destino" checkout -q -B "$ref" FETCH_HEAD
   else
     rm -rf "$destino"
-    git clone -q --depth 1 --branch "$ref" "$repo" "$destino"
+    git clone -q --filter=blob:none --branch "$ref" "$repo" "$destino"
   fi
   printf ' %s✔%s lvl9 em %s\n' "$roxo" "$rst" "$destino"
 

@@ -543,6 +543,29 @@ confere "só as bridges do Docker, nunca uma br-lan" bash -c '
   casa docker0 && casa br-1a2b3c4d5e6f && casa veth12ab && ! casa br-lan && ! casa br0 && ! casa eth0' _ \
   "$raiz/config/docker/90-lvl9-docker.networkmanager"
 
+# ─── Versão na tela ─────────────────────────────────────────────────
+echo "== versão do lvl9 =="
+confere "versão lançada" igual "v0.4.0" lvl9 -- versao_legivel v0.4.0
+confere "um commit depois da versão" igual "v0.4.0 + 1 commit (e8c8a73)" lvl9 -- versao_legivel v0.4.0-1-ge8c8a73
+confere "vários commits depois" igual "v0.4.0 + 12 commits (e8c8a73)" lvl9 -- versao_legivel v0.4.0-12-ge8c8a73
+confere "pré-release" igual "v0.5.0-rc1" lvl9 -- versao_legivel v0.5.0-rc1
+confere "sem tag: o código do commit" igual "dfcc13a" lvl9 -- versao_legivel dfcc13a
+# boot.sh de verdade, sobre um repositório local com uma tag e um commit depois dela
+git_t() { git -C "$tmp/origem-git" -c user.name=t -c user.email=t@t "$@"; }
+mkdir -p "$tmp/origem-git"; git init -q -b main "$tmp/origem-git"; git_t config uploadpack.allowFilter true
+printf '#!/bin/sh\n' > "$tmp/origem-git/install.sh"; git_t add .; git_t commit -qm um; git_t tag -a v1.0.0 -m v1; git_t commit -q --allow-empty -m dois
+mkdir -p "$tmp/bin-boot"; printf '#!/bin/sh\nexit 0\n' > "$tmp/bin-boot/sudo"; chmod +x "$tmp/bin-boot/sudo"
+boot() {   # boot → a versão que o clone do boot.sh enxerga
+  env -i HOME="$tmp/home-boot" PATH="$tmp/bin-boot:/usr/bin:/bin" LVL9_AUTO=1 LVL9_URL="file://$tmp/origem-git" bash "$raiz/boot.sh" >/dev/null </dev/null \
+    && git -C "$tmp/home-boot/.local/share/lvl9" describe --tags --always | sed 's/-g.*//'
+}
+if (( EUID != 0 )) && grep -qsE '^(ID|ID_LIKE)=.*(debian|ubuntu)' /etc/os-release; then
+  confere "instalação nova: sabe a versão" igual "v1.0.0-1" boot
+  rm -rf "$tmp/home-boot/.local/share/lvl9"; git clone -q --depth 1 "file://$tmp/origem-git" "$tmp/home-boot/.local/share/lvl9" 2>/dev/null
+  confere "instalação antiga, sem histórico: passa a saber" igual "v1.0.0-1" boot
+  confere "rodar de novo também" igual "v1.0.0-1" boot
+fi
+
 # ─── O que já está instalado ────────────────────────────────────────
 echo "== já instalados =="
 mkdir -p "$tmp/bin-ja" "$tmp/home-ja/.local/bin"
